@@ -37,8 +37,8 @@
                         "widget": "display",
                         "title": "About",
                         "card": true,
-                        "class": "lg:col-span-8",
-                        "display": "(\n  $ds := value.td.links[rel = 'describedby'][0].href;\n  $d := $ds ? $read('wot', 'datasheet', $ds);\n  {\n    'description': $replace(value.description, '\\\\n', ' '),\n    'floor': value.td.'schema:floorLevel',\n    'datasheet': $ds,\n    'model': $d.name,\n    'range': $d ? 'operating temperature ' & $d.min_temp & ' to ' & $d.max_temp & ' °C',\n    'td': value.url,\n    'protocol': $uppercase(value.protocol),\n    'seen': value.last_seen\n  }\n)",
+                        "class": "xl:col-span-8",
+                        "display": "(\n  $ds := value.td.links[rel = 'describedby'][0].href;\n  $d := $ds ? $read('wot', 'datasheet', $ds);\n  {\n    'description': $replace(value.description, '\\\\n', ' '),\n    'floor': value.td.'schema:floorLevel',\n    'datasheet': $ds,\n    'model': $d.name,\n    'range': $d ? $d.min_temp & ' … ' & $d.max_temp & ' °C',\n    'td': value.url,\n    'protocol': $uppercase(value.protocol),\n    'seen': value.last_seen\n  }\n)",
                         "schema": {
                             "properties": {
                                 "description": {
@@ -79,7 +79,7 @@
                         "widget": "container",
                         "title": "Data collection",
                         "card": true,
-                        "class": "lg:col-span-4",
+                        "class": "xl:col-span-4",
                         "children": [
                             {
                                 "widget": "display",
@@ -120,7 +120,7 @@
                             {
                                 "widget": "display",
                                 "title": "${value.name}",
-                                "display": "$try(function() { $call('device', {'op': 'read', 'id': value.id}) }, function($e) { 'unavailable' })"
+                                "display": "( $loc := locale; $try(function() { $call('device', {'op': 'read', 'id': value.id}) }, function($e) { ($use('wot-text') ~> $eval)('unavailable', $loc) }) )"
                             }
                         ]
                     },
@@ -253,7 +253,7 @@
                         "card": true,
                         "class": "md:col-span-6",
                         "if": "value.supported = true and $not($boolean(value.uri_variables))",
-                        "display": "$try(function() { $call('device', {'op': 'read', 'id': value.id}) }, function($e) { 'unavailable' })"
+                        "display": "( $loc := locale; $try(function() { $call('device', {'op': 'read', 'id': value.id}) }, function($e) { ($use('wot-text') ~> $eval)('unavailable', $loc) }) )"
                     },
                     {
                         "widget": "chart",

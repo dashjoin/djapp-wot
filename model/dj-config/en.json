@@ -1,0 +1,11 @@
+{
+    "ID": "en",
+    "description": "English",
+    "category": "i18n",
+    "type": "map",
+    "map": {
+        "wot.md.energy": "Nine **energy sensors** on three floors. They are simulated by this platform: it serves their Thing Descriptions and\nproperty endpoints like a real device (`/rest/app/sim/things`, basic authentication), and the app discovers and\nreads them like any other Web of Things device. Floors 1 and 2 are offices, floor 3 is a server room.\n\nThe sensors come in two models: one reports power in W and temperature in °C, the other in kW and Kelvin.\nThe app converts using the units in the Thing Descriptions. Each TD links the sensor's **datasheet**, which gives\nits operating temperature range. The history before the first collection is simulated.",
+        "wot.md.discovery": "Enter the URLs where devices can be found. The app understands three kinds:\n\n* the URL of a **Thing Description**, e.g. `https://plugfest.thingweb.io/counter`\n* a URL returning a **JSON list** of Thing Descriptions or of TD URLs, e.g. the `/things` API of a Thing Description Directory\n* a **host**: the app then tries `/.well-known/wot` and `/things` on it\n\nDiscovery reads the Thing Descriptions, adds or updates the devices and removes the ones that disappeared. It then collects a first set of values; after that, values are collected every hour.\nDevices are reached over HTTP(S). CoAP and MQTT URLs are listed but not supported.",
+        "wot.md.workflows": "These workflows combine calls to several devices into one step. They were suggested from what the discovered devices offer: their actions, properties and the values collected so far. Each one explains why it is useful.\n\nA workflow is a function of the app (its ID starts with `wf-`), so it can also be run on a schedule by giving it an interval (`every`) or a `cron` expression."
+    }
+}

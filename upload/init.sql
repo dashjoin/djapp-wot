@@ -144,3 +144,4 @@ alter table reading add column if not exists simulated boolean;  -- true for his
 -- the old InhabEM datasheet link is gone (404): move existing installations to the current spec sheet
 update simulator set datasheet = 'https://pdf.lowes.com/productdocuments/feead3af-da41-49fa-a986-ed3b406f65dc/66395900.pdf' where datasheet = 'https://cache.industry.siemens.com/dl/files/239/109973239/att_1293296/v1/SIE_DS_InhabEM.pdf';
 delete from datasheet where url = 'https://cache.industry.siemens.com/dl/files/239/109973239/att_1293296/v1/SIE_DS_InhabEM.pdf';
+alter table thing add column if not exists device_type text;  -- set by discover, from the TD @type or the title

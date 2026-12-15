@@ -8,7 +8,7 @@
         "children": [
             {
                 "widget": "markdown",
-                "markdown-pointer": "markdown.md"
+                "markdown": "wot.md.workflows"
             },
             {
                 "widget": "display",
@@ -19,7 +19,7 @@
             },
             {
                 "widget": "container",
-                "foreach": "( $list := $use('wot-workflows') ~> $eval; $list() )",
+                "foreach": "( $l := $use('wot-workflows') ~> $eval; $de := $substring(locale, 0, 2) = 'de'; $l().($de ? $merge([$, $.de]) : $) )",
                 "itemsClass": "grid grid-cols-1 gap-4 lg:grid-cols-2",
                 "children": [
                     {

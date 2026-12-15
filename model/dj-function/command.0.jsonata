@@ -11,7 +11,7 @@
   $answer := $curl('POST', 'https://api.openai.com/v1/chat/completions', {
     'model': 'gpt-5.4-mini',
     'messages': [
-      {'role': 'system', 'content': 'You control Web of Things devices. Map the user request to exactly one operation of this catalog. input is the JSON encoded action input or new property value (empty for reads), vars the JSON encoded URI variables (empty if none). Catalog: ' & $string($catalog)},
+      {'role': 'system', 'content': 'You control Web of Things devices. Map the user request to exactly one operation of this catalog. input is the JSON encoded action input or new property value (empty for reads), vars the JSON encoded URI variables (empty if none). Write the explanation in the language of the user request. Catalog: ' & $string($catalog)},
       {'role': 'user', 'content': $}
     ],
     'response_format': {

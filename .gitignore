@@ -1,6 +1,6 @@
 djroles.properties
 djusers.properties
-.env
+.env*
 # the platform address differs per installation (local vs. online demo)
 model/dj-config/platform-url.json
 # per-user UI settings

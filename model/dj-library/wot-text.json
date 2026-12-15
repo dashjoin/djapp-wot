@@ -1,0 +1,34 @@
+{
+    "ID": "wot-text",
+    "description": "Translates a text computed in an expression: $t($text, locale, {placeholder: value}). English is the default, German is supported.",
+    "expression": "function($text, $locale, $args) {(\n  /* translations of texts computed in expressions (the platform translates titles, labels and keys itself, see dj-config de) */\n  $de := {\n      \"Open device\": \"Gerät öffnen\",\n      \"unavailable\": \"nicht verfügbar\",\n      \"All devices\": \"Alle Geräte\",\n      \"ok\": \"ok\",\n      \"near limit\": \"nahe am Grenzwert\",\n      \"outside range\": \"außerhalb des Bereichs\",\n      \"%{n} sensor(s) near or outside the datasheet range\": \"%{n} Sensor(en) nahe oder außerhalb des Datenblattbereichs\",\n      \"Energy meter\": \"Energiezähler\",\n      \"Calculator\": \"Rechner\",\n      \"Coffee machine\": \"Kaffeemaschine\",\n      \"Counter\": \"Zähler\",\n      \"Other\": \"Sonstige\",\n      \"Sensor\": \"Sensor\",\n      \"Light switch\": \"Lichtschalter\",\n      \"Switch\": \"Schalter\",\n      \"Actuator\": \"Aktor\",\n      \"Device\": \"Gerät\",\n      \"Clock\": \"Uhr\",\n      \"Presence sensor\": \"Anwesenheitssensor\",\n      \"Lamp\": \"Lampe\",\n      \"Light\": \"Licht\",\n      \"Thermostat\": \"Thermostat\",\n      \"Meter\": \"Messgerät\",\n      \"Your Web of Things, live\": \"Ihr Web of Things, live\",\n    \"hero.intro1\": \"Jedes Gerät unten wurde über seine \",\n    \"hero.intro2\": \" gefunden. Die App liest die Geräte stündlich, zeigt die Daten als Diagramme und lässt Sie sie per Formular, Sprache oder Workflow steuern.\",\n      \"devices\": \"Geräte\",\n      \"device types\": \"Gerätetypen\",\n      \"building load now\": \"aktuelle Gebäudelast\",\n      \"sensors near their datasheet limit\": \"Sensoren nahe am Datenblatt-Grenzwert\",\n      \"readings collected\": \"erfasste Messwerte\",\n      \"Energy dashboard\": \"Energie-Dashboard\",\n      \"Talk to a device\": \"Mit einem Gerät sprechen\",\n      \"Run a workflow\": \"Workflow ausführen\",\n      \"Discovery\": \"Geräte finden\"\n  };\n  $en := {\n      \"hero.intro1\": \"Every device below was found through its \",\n      \"hero.intro2\": \". The app reads them every hour, charts the data, and lets you control them with forms, your voice, or workflows.\"\n  };\n  $dict := $substring($locale ? $locale : 'en', 0, 2) = 'de' ? $de : $en;\n  $t := $lookup($dict, $text) ? $lookup($dict, $text) : $text;\n  $args ? $reduce($keys($args), function($acc, $k) { $replace($acc, '%{' & $k & '}', $string($lookup($args, $k))) }, $t) : $t\n)}",
+    "tests": [
+        {
+            "description": "German",
+            "parameters": [
+                "Energy meter",
+                "de"
+            ],
+            "expected": "Energiezähler"
+        },
+        {
+            "description": "English falls back to the text",
+            "parameters": [
+                "Energy meter",
+                "en"
+            ],
+            "expected": "Energy meter"
+        },
+        {
+            "description": "placeholder",
+            "parameters": [
+                "%{n} sensor(s) near or outside the datasheet range",
+                "de",
+                {
+                    "n": 2
+                }
+            ],
+            "expected": "2 Sensor(en) nahe oder außerhalb des Datenblattbereichs"
+        }
+    ]
+}

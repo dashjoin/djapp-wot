@@ -1,0 +1,157 @@
+{
+    "signInTabText": "My Dashjoin",
+    "emailLoginEnabled": true,
+    "passwordResetEnabled": true,
+    "registrationEnabled": true,
+    "guestLoginEnabled": false,
+    "providers": "google",
+    "className": "dashjoin",
+    "openIdConfigs": [],
+    "defaultLocale": "browser",
+    "locales": [
+        "en",
+        "de"
+    ],
+    "layout": {
+        "widget": "page",
+        "class": "flex min-h-svh flex-col justify-center p-4 md:p-8",
+        "style": {
+            "background": "radial-gradient(1200px 600px at 15% 20%, rgba(13,148,136,.35), transparent 60%), radial-gradient(900px 500px at 90% 90%, rgba(251,191,36,.18), transparent 60%), linear-gradient(135deg, #020617 0%, #0f172a 55%, #042f2e 100%)"
+        },
+        "children": [
+            {
+                "widget": "html",
+                "class": "lg:col-span-7",
+                "html": "<style>\n.hero{font-family:Inter,'Segoe UI',Helvetica,Arial,sans-serif;color:#e2e8f0;text-align:center}\n.hero img{width:100%;max-width:520px;display:block;margin:0 auto}\n.hero h1{font-size:clamp(2rem,4vw,3.2rem);line-height:1.1;margin:.2em 0 .3em;font-weight:800;\n  background:linear-gradient(90deg,#5eead4,#22d3ee 40%,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}\n.hero p{font-size:1.1rem;opacity:.85;max-width:34rem;margin:0 auto 1.2em}\n.chips{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}\n.chip{border:1px solid rgba(94,234,212,.4);background:rgba(94,234,212,.08);border-radius:999px;padding:.35em .9em;font-size:.9rem}\n</style>\n<div class=\"hero\">\n  <img src=\"/assets/images/wot-network.svg\" alt=\"\">\n  <div data-lang=\"en\"><h1>Web of Things Manager</h1>\n  <p>Point it at any Web of Things environment. It discovers the devices, collects their data, and lets you control them with forms, your voice, or AI-suggested workflows.</p>\n  <div class=\"chips\"><span class=\"chip\">🔎 Discover</span><span class=\"chip\">📈 Collect</span><span class=\"chip\">🎛️ Control</span><span class=\"chip\">🎙️ Voice</span><span class=\"chip\">⚙️ Automate</span></div>\n  <p style=\"font-size:.9rem;opacity:.65;margin-top:1.4em\">Live demo with the public Eclipse Thingweb test devices and nine simulated energy meters. Sign in with Google or register with any e-mail.</p></div>\n  <div data-lang=\"de\" style=\"display:none\"><h1>Web of Things Manager</h1>\n  <p>Richten Sie die App auf eine beliebige Web-of-Things-Umgebung. Sie findet die Geräte, erfasst ihre Daten und lässt Sie sie per Formular, Sprache oder KI-vorgeschlagenen Workflows steuern.</p>\n  <div class=\"chips\"><span class=\"chip\">🔎 Finden</span><span class=\"chip\">📈 Erfassen</span><span class=\"chip\">🎛️ Steuern</span><span class=\"chip\">🎙️ Sprache</span><span class=\"chip\">⚙️ Automatisieren</span></div>\n  <p style=\"font-size:.9rem;opacity:.65;margin-top:1.4em\">Live-Demo mit den öffentlichen Eclipse-Thingweb-Testgeräten und neun simulierten Energiezählern. Melden Sie sich mit Google an oder registrieren Sie sich mit einer beliebigen E-Mail-Adresse.</p></div>\n</div>",
+                "script": "(function () {\n  /* show the texts of the current language: the user's choice, else the browser language (defaultLocale \"browser\") */\n  function apply() {\n    var s = null;\n    try { s = localStorage.getItem('dj-locale'); } catch (e) {}\n    var l = s === 'de' || s === 'en' ? s : ((navigator.language || 'en').slice(0, 2) === 'de' ? 'de' : 'en');\n    document.querySelectorAll('[data-lang]').forEach(function (e) { e.style.display = e.getAttribute('data-lang') === l ? '' : 'none'; });\n  }\n  apply();\n  if (!window.wotLangTimer) window.wotLangTimer = setInterval(apply, 400);\n})();"
+            },
+            {
+                "widget": "container",
+                "class": "lg:col-span-5 w-full self-center",
+                "children": [
+                    {
+                        "widget": "toolbar",
+                        "children": [
+                            {
+                                "widget": "spacer"
+                            },
+                            {
+                                "widget": "dark-mode-switch"
+                            },
+                            {
+                                "widget": "locale-switch"
+                            }
+                        ]
+                    },
+                    {
+                        "widget": "button",
+                        "title": "dj.signInToContinue",
+                        "text": "dj.signIn",
+                        "schema": {
+                            "type": "object",
+                            "required": [
+                                "username",
+                                "password"
+                            ],
+                            "properties": {
+                                "username": {
+                                    "type": "string",
+                                    "title": "dj.user",
+                                    "autocomplete": "username",
+                                    "autofocus": true,
+                                    "class": "col-span-12"
+                                },
+                                "password": {
+                                    "type": "string",
+                                    "title": "dj.password",
+                                    "writeOnly": true,
+                                    "autocomplete": "current-password",
+                                    "class": "col-span-12"
+                                }
+                            }
+                        },
+                        "onClick": "$login(form.username, form.password)"
+                    },
+                    {
+                        "widget": "expansion",
+                        "text": "dj.forgotPassword",
+                        "children": [
+                            {
+                                "widget": "button",
+                                "text": "dj.sendResetMail",
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "email"
+                                    ],
+                                    "properties": {
+                                        "email": {
+                                            "type": "string",
+                                            "format": "email",
+                                            "title": "dj.email",
+                                            "autocomplete": "email",
+                                            "class": "col-span-12"
+                                        }
+                                    }
+                                },
+                                "onClick": "$resetPassword(form.email)"
+                            }
+                        ]
+                    },
+                    {
+                        "widget": "expansion",
+                        "text": "dj.register",
+                        "children": [
+                            {
+                                "widget": "button",
+                                "text": "dj.register",
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "email",
+                                        "password"
+                                    ],
+                                    "properties": {
+                                        "email": {
+                                            "type": "string",
+                                            "format": "email",
+                                            "title": "dj.email",
+                                            "autocomplete": "email",
+                                            "class": "col-span-12"
+                                        },
+                                        "password": {
+                                            "type": "string",
+                                            "title": "dj.password",
+                                            "writeOnly": true,
+                                            "autocomplete": "new-password",
+                                            "class": "col-span-12"
+                                        }
+                                    }
+                                },
+                                "onClick": "$register(form.email, form.password)"
+                            }
+                        ]
+                    },
+                    {
+                        "widget": "text",
+                        "text": "dj.orContinueWith",
+                        "class": "text-center"
+                    },
+                    {
+                        "widget": "button",
+                        "text": "Google",
+                        "class": "[&_button]:w-full",
+                        "onClick": "$loginWith('google')"
+                    }
+                ],
+                "card": true,
+                "style": {
+                    "maxWidth": "28rem",
+                    "margin": "0 auto",
+                    "width": "100%"
+                }
+            }
+        ]
+    },
+    "favicon": "/assets/images/wot-network.svg"
+}

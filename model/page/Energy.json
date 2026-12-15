@@ -9,14 +9,14 @@
             {
                 "widget": "markdown",
                 "class": "lg:col-span-8",
-                "markdown-pointer": "markdown.md"
+                "markdown": "wot.md.energy"
             },
             {
                 "widget": "display",
                 "title": "Load now",
                 "card": true,
                 "class": "lg:col-span-4",
-                "display": "(\n  $d := $query('wot', 'energy-now')[$exists(power_w)];\n  $merge([\n    {'total': $round($sum($d.power_w) / 1000, 2) & ' kW'},\n    $d{'floor ' & floor: $round($sum(power_w) / 1000, 2) & ' kW'},\n    {'attention': $count($d[$exists(temp_c) and $exists(tmax) and (temp_c > tmax - 5 or temp_c < tmin)]) & ' sensor(s) near or outside the datasheet range'}\n  ])\n)",
+                "display": "(\n  $t := $use('wot-text') ~> $eval;\n  $d := $query('wot', 'energy-now')[$exists(power_w)];\n  $de := $substring(locale, 0, 2) = 'de';\n  $kw := function($w) { $formatNumber($w / 1000, $de ? '0,00' : '0.00', $de ? {'decimal-separator': ',', 'grouping-separator': '.'} : {}) & ' kW' };\n  $merge([\n    {'total': $kw($sum($d.power_w))},\n    $d{'floor ' & floor: $kw($sum(power_w))},\n    {'attention': $t('%{n} sensor(s) near or outside the datasheet range', locale, {'n': $count($d[$exists(temp_c) and $exists(tmax) and (temp_c > tmax - 5 or temp_c < tmin)])})}\n  ])\n)",
                 "schema": {
                     "properties": {
                         "total": {
@@ -63,7 +63,7 @@
                 "widget": "table",
                 "title": "Sensors",
                 "card": true,
-                "expression": "$query('wot', 'energy-now')[$exists(power_w)].{\n  'sensor': {'href': '/resource/wot/thing/' & $encodeUrlComponent(device), 'label': label},\n  'power (W)': power_w,\n  'temp. (°C)': temp_c,\n  'datasheet status': $exists(temp_c) and $exists(tmax) ? (\n    (temp_c > tmax or temp_c < tmin ? 'outside range' : temp_c > tmax - 5 ? 'near limit' : 'ok') & ' (' & tmin & ' to ' & tmax & ' °C)'\n  ),\n  'datasheet': datasheet ? {'href': datasheet, 'label': model}\n}"
+                "expression": "( $loc := locale; $t := $use('wot-text') ~> $eval;\n$query('wot', 'energy-now')[$exists(power_w)].{\n  'sensor': {'href': '/resource/wot/thing/' & $encodeUrlComponent(device), 'label': label},\n  'power (W)': power_w,\n  'temp. (°C)': temp_c,\n  'datasheet status': $exists(temp_c) and $exists(tmax) ? (\n    $t(temp_c > tmax or temp_c < tmin ? 'outside range' : temp_c > tmax - 5 ? 'near limit' : 'ok', $loc) & ' (' & tmin & ' … ' & tmax & ' °C)'\n  ),\n  'datasheet': datasheet ? {'href': datasheet, 'label': model}\n}\n)"
             },
             {
                 "widget": "display",
@@ -77,7 +77,7 @@
                 "title": "Energy workflows",
                 "card": true,
                 "itemsClass": "flex flex-wrap gap-2",
-                "foreach": "( $list := $use('wot-workflows') ~> $eval; $list()[ID in ['wf-datasheet-check', 'wf-cool-hot-sensors', 'wf-eco-busiest-floor', 'wf-eco-off']] )",
+                "foreach": "( ( $l := $use('wot-workflows') ~> $eval; $de := $substring(locale, 0, 2) = 'de'; $l().($de ? $merge([$, $.de]) : $) ) )[ID in ['wf-datasheet-check', 'wf-cool-hot-sensors', 'wf-eco-busiest-floor', 'wf-eco-off']]",
                 "children": [
                     {
                         "widget": "button",

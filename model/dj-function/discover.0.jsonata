@@ -30,6 +30,21 @@
     []
   )};
 
+  /*
+    device type: the semantic @type of the TD (other than the generic "Thing"), e.g. saref:Meter -> "Meter";
+    without one, guessed from the title, e.g. "http-advanced-coffee-machine" -> "Coffee machine"
+  */
+  $deviceType := function($td) {(
+    $t := ($td.'@type')[$ != 'Thing' and $ != 'tm:ThingModel'][0];
+    $known := {'saref:Meter': 'Energy meter', 'saref:Sensor': 'Sensor', 'saref:LightSwitch': 'Light switch', 'saref:Switch': 'Switch', 'saref:Actuator': 'Actuator', 'saref:Device': 'Device'};
+    $words := ['coffee machine', 'calculator', 'counter', 'clock', 'presence sensor', 'lamp', 'light', 'thermostat', 'sensor', 'meter'];
+    $title := $lowercase($replace($td.title, /[-_]/, ' '));
+    $guess := $words[$contains($title, $)][0];
+    $t ? ($lookup($known, $t) ? $lookup($known, $t) : $replace($t, /^[^:]*:/, '')) :
+    $guess ? $uppercase($substring($guess, 0, 1)) & $substring($guess, 1) :
+    'Other'
+  )};
+
   /* the rows of one Thing Description */
   $rows := function($k, $td, $source, $cred) {(
     $base := $td.base ? $td.base : $substringBefore($k & '#', '#');
@@ -69,6 +84,7 @@
     {
       'thing': {
         'url': $k, 'source': $source, 'title': $td.title ? $td.title : $k, 'description': $or($td.description),
+        'device_type': $deviceType($td),
         'base': $base,
         'protocol': $protocol(([$props.read_href, $actions.href, $k])[0]),
         'supported': true in [$props.supported, $actions.supported],

@@ -7,39 +7,21 @@
         },
         "children": [
             {
-                "widget": "markdown",
-                "class": "lg:col-span-8",
-                "markdown-pointer": "markdown.md"
+                "widget": "html",
+                "html": "<style>\n.hero{font-family:Inter,'Segoe UI',Helvetica,Arial,sans-serif;color:#e2e8f0;border-radius:1rem;overflow:hidden;\n  padding:clamp(1.2rem,3vw,2.2rem);display:grid;gap:1.5rem;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;\n  background:radial-gradient(800px 400px at 10% 10%,rgba(13,148,136,.45),transparent 60%),radial-gradient(600px 300px at 95% 100%,rgba(251,191,36,.2),transparent 60%),linear-gradient(135deg,#020617,#0f172a 55%,#042f2e)}\n@media (max-width:800px){.hero{grid-template-columns:1fr}.art{display:none}}\n.hero h1{font-size:clamp(1.8rem,3.2vw,2.6rem);line-height:1.1;margin:0 0 .4em;font-weight:800;\n  background:linear-gradient(90deg,#5eead4,#22d3ee 40%,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}\n.hero p{margin:0 0 1.2em;opacity:.85;line-height:1.5}\n.hero a{color:#5eead4}\n.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.7rem;margin-bottom:1.2rem}\n.kpi{background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.25);border-radius:.8rem;padding:.7rem .9rem}\n.kpi b{display:block;font-size:1.7rem;font-weight:800;color:#fff}\n.kpi span{font-size:.8rem;opacity:.7}\n.kpi.warn b{color:#fbbf24}\n.go{display:flex;flex-wrap:wrap;gap:.5rem}\n.go a{text-decoration:none;color:#042f2e;background:#5eead4;border-radius:999px;padding:.45em 1em;font-weight:600;font-size:.9rem}\n.go a.alt{background:transparent;color:#e2e8f0;border:1px solid rgba(226,232,240,.4)}\n.art img{width:100%;display:block}\n</style>\n<div class=\"hero\">\n  <div>\n    <h1>${context.t.headline}</h1>\n    <p>${context.t.intro1}<a href=\"https://www.w3.org/TR/wot-thing-description11/\" target=\"_blank\">Thing Description</a>${context.t.intro2}</p>\n    <div class=\"kpis\">\n      <div class=\"kpi\"><b>${context.devices}</b><span>${context.t.devices}</span></div>\n      <div class=\"kpi\"><b>${context.types}</b><span>${context.t.types}</span></div>\n      <div class=\"kpi\"><b>${context.load} kW</b><span>${context.t.load}</span></div>\n      <div class=\"kpi ${context.attentionClass}\"><b>${context.attention}</b><span>${context.t.attention}</span></div>\n      <div class=\"kpi\"><b>${context.readings}</b><span>${context.t.readings}</span></div>\n    </div>\n    <div class=\"go\">\n      <a href=\"/page/Energy\" target=\"_top\">⚡ ${context.t.energy}</a>\n      <a href=\"/page/Control\" target=\"_top\">🎙️ ${context.t.talk}</a>\n      <a href=\"/page/Workflows\" target=\"_top\">⚙️ ${context.t.workflow}</a>\n      <a class=\"alt\" href=\"/page/Discovery\" target=\"_top\">🔎 ${context.t.discovery}</a>\n    </div>\n  </div>\n  <div class=\"art\"><img src=\"/assets/images/wot-network.svg\" alt=\"\"></div>\n</div>",
+                "context": "(\n  $things := $all('wot', 'thing');\n  $energy := $query('wot', 'energy-now');\n  $hot := $count($energy[$exists(temp_c) and $exists(tmax) and (temp_c > tmax - 5 or temp_c < tmin)]);\n  $tr := $use('wot-text') ~> $eval;\n  $fmt := $substring(locale, 0, 2) = 'de' ? {'decimal-separator': ',', 'grouping-separator': '.'} : {};\n  {\n    't': {\n      'headline': $tr('Your Web of Things, live', locale), 'intro1': $tr('hero.intro1', locale), 'intro2': $tr('hero.intro2', locale),\n      'devices': $tr('devices', locale), 'types': $tr('device types', locale), 'load': $tr('building load now', locale),\n      'attention': $tr('sensors near their datasheet limit', locale), 'readings': $tr('readings collected', locale),\n      'energy': $tr('Energy dashboard', locale), 'talk': $tr('Talk to a device', locale), 'workflow': $tr('Run a workflow', locale), 'discovery': $tr('Discovery', locale)\n    },\n    'devices': $count($things),\n    'types': $count($distinct($things.device_type)),\n    'load': $formatNumber($sum($energy.power_w) / 1000, $fmt.'decimal-separator' = ',' ? '0,0' : '0.0', $fmt),\n    'attention': $hot,\n    'attentionClass': $hot > 0 ? 'warn' : '',\n    'readings': $formatNumber($query('wot', 'stats')[0].readings, $fmt.'grouping-separator' = '.' ? '#.##0' : '#,##0', $fmt)\n  }\n)"
             },
             {
-                "widget": "display",
-                "title": "Overview",
+                "widget": "variable",
+                "title": "Filter devices",
                 "card": true,
-                "class": "lg:col-span-4",
-                "cached": true,
-                "display": "$query('wot', 'stats')[0]",
                 "schema": {
+                    "type": "object",
                     "properties": {
-                        "devices": {
-                            "icon": "devices",
-                            "title": "Devices"
-                        },
-                        "properties": {
-                            "icon": "sensors",
-                            "title": "Properties"
-                        },
-                        "actions": {
-                            "icon": "play_circle",
-                            "title": "Actions"
-                        },
-                        "readings": {
-                            "icon": "storage",
-                            "title": "Readings"
-                        },
-                        "last_collection": {
-                            "icon": "schedule",
-                            "title": "Last collection",
-                            "format": "date-time"
+                        "deviceType": {
+                            "title": "Device type",
+                            "widget": "select",
+                            "options": "( $loc := locale; $tr := $use('wot-text') ~> $eval; $t := $all('wot', 'thing'); [{'value': '', 'label': $tr('All devices', $loc) & ' (' & $count($t) & ')'}, $distinct($t.device_type)^($).( $d := $; {'value': $d, 'label': $tr($d, $loc) & ' (' & $count($t[device_type = $d]) & ')'} )] )"
                         }
                     }
                 }
@@ -47,7 +29,7 @@
             {
                 "widget": "container",
                 "title": "Devices",
-                "foreach": "$all('wot', 'thing')^(title)",
+                "foreach": "( $loc := locale; $tr := $use('wot-text') ~> $eval; $f := variable.deviceType; $t := $all('wot', 'thing'); ($exists($f) and $f != null and $f != '' ? $t[device_type = $f] : $t)^(device_type, title).$merge([$, {'type_label': $tr(device_type, $loc), 'open_label': $tr('Open device', $loc)}]) )",
                 "itemsClass": "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3",
                 "children": [
                     {
@@ -56,8 +38,13 @@
                         "title": "${value.title}",
                         "children": [
                             {
+                                "widget": "text",
+                                "text": "${value.type_label}",
+                                "class": "text-xs uppercase tracking-wide opacity-60"
+                            },
+                            {
                                 "widget": "display",
-                                "display": "{'href': '/resource/wot/thing/' & $encodeUrlComponent(value.url), 'label': value.description ? $replace(value.description, '\\\\n', ' ') : 'Open device'}"
+                                "display": "{'href': '/resource/wot/thing/' & $encodeUrlComponent(value.url), 'label': value.description ? $replace(value.description, '\\\\n', ' ') : value.open_label}"
                             },
                             {
                                 "widget": "display",
