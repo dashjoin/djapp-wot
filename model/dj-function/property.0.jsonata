@@ -1,11 +1,17 @@
 $call("discovery").(
   $id := id;
+  /* properties that need URI variables (e.g. ?id=water) cannot be read on their own and are skipped */
   $each(properties, function($v, $k) {
-    {
+    $v.uriVariables ? undefined : {
       "thing": $id,
       "name": $k,
       "description": $v.description,
-      "href": $replace($v.forms[$."htv:methodName" = "GET"][$."contentType" = "application/json"][0].href, /\{.*\}/, "")
+      /* a form that reads the property: op readproperty (the default for properties), via GET (the default), returning JSON (the default) */
+      "href": $replace($v.forms[
+        ($not($exists(op)) or "readproperty" in op) and
+        ($not($exists($."htv:methodName")) or $."htv:methodName" = "GET") and
+        ($not($exists(contentType)) or contentType = "application/json")
+      ][0].href, /\{.*\}/, "")
     }
   })
 )[href]

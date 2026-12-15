@@ -8,7 +8,8 @@
     $ ~> | $ | {
       "x": $all("wot", "property")[thing = $id].{ 
         "id": $id, 
-        name : $call("mapping", $curl("GET", href, {}, {"Authorization": "wot-cred"})) 
+        /* a property that cannot be read is left out instead of failing the whole job */
+        name : $try(function() { $call("mapping", $curl("GET", href, {}, {"Authorization": "wot-cred"})) }) 
       }
     } |
   ){
