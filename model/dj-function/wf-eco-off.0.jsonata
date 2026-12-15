@@ -1,0 +1,20 @@
+/* End eco mode: switches eco mode off on all energy sensors */
+(
+  $devices := $query('wot', 'energy-now');
+  $eco := function($device) { $all('wot', 'property')[thing = $device and writable = true and type = 'boolean' and $contains($lowercase(name), 'eco')][0] };
+  $switch := function($list, $on) {(
+    $done := $list.(
+      $d := $;
+      $p := $eco($d.device);
+      $p ? ($call('device', {'op': 'write', 'id': $p.id, 'input': $on}); $d.label)
+    );
+    $count($done) ? $call('collect', {'things': $list[label in $done].device});
+    $done
+  )};
+  $on := $devices[(
+    $p := $eco(device);
+    $p and $call('device', {'op': 'read', 'id': $p.id}) = true
+  )];
+  $done := $switch($on, false);
+  $count($done) ? {'eco mode switched off': $done} : 'No sensor is in eco mode.'
+)

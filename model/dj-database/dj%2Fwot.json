@@ -1,41 +1,29 @@
 {
+    "ID": "dj/wot",
     "name": "wot",
     "djClassName": "org.dashjoin.service.SQLDatabase",
     "url": "jdbc:postgresql://postgres:5432/postgres",
-    "ID": "dj/wot",
+    "username": "postgres",
+    "password": "DJ1#\bXVYYcfpR2DwXP9huh68CDkl1jpVfSTHN",
+    "initScripts": [
+        "upload/init.sql"
+    ],
+    "readRoles": [
+        "authenticated"
+    ],
+    "writeRoles": [
+        "admin",
+        "scheduler"
+    ],
     "tables": {
-        "property": {
-            "properties": {
-                "thing": {
-                    "ref": "dj/wot/thing/id",
-                    "displayWith": "fk"
-                }
-            },
-            "dj-label": "${name}",
-            "instanceLayout": {
-                "widget": "page",
-                "frame": {
-                    "title": "${value.name}"
-                },
-                "children": [
-                    {
-                        "widget": "edit",
-                        "title": "Edit Record",
-                        "class": "md:col-span-8"
-                    },
-                    {
-                        "widget": "display",
-                        "title": "Property Value",
-                        "card": true,
-                        "class": "md:col-span-4",
-                        "display-pointer": "0.jsonata"
-                    },
-                    {
-                        "widget": "links",
-                        "title": "Related Records"
-                    }
-                ]
-            }
+        "source": {
+            "dj-label": "${title}"
+        },
+        "action": {
+            "dj-label": "${name}"
+        },
+        "event": {
+            "dj-label": "${name}"
         },
         "thing": {
             "dj-label": "${title}",
@@ -47,83 +35,279 @@
                 "children": [
                     {
                         "widget": "display",
-                        "title": "Thing",
+                        "title": "About",
                         "card": true,
-                        "display-pointer": "1.jsonata",
+                        "class": "lg:col-span-8",
+                        "display": "(\n  $ds := value.td.links[rel = 'describedby'][0].href;\n  $d := $ds ? $read('wot', 'datasheet', $ds);\n  {\n    'description': $replace(value.description, '\\\\n', ' '),\n    'floor': value.td.'schema:floorLevel',\n    'datasheet': $ds,\n    'model': $d.name,\n    'range': $d ? 'operating temperature ' & $d.min_temp & ' to ' & $d.max_temp & ' °C',\n    'td': value.url,\n    'protocol': $uppercase(value.protocol),\n    'seen': value.last_seen\n  }\n)",
                         "schema": {
                             "properties": {
-                                "title": {
-                                    "icon": "title"
-                                },
                                 "description": {
                                     "icon": "description"
                                 },
+                                "floor": {
+                                    "icon": "stairs"
+                                },
+                                "datasheet": {
+                                    "title": "Datasheet",
+                                    "icon": "picture_as_pdf",
+                                    "format": "uri"
+                                },
+                                "model": {
+                                    "icon": "memory"
+                                },
+                                "range": {
+                                    "title": "Operating range",
+                                    "icon": "thermostat"
+                                },
                                 "td": {
+                                    "title": "Thing Description",
                                     "icon": "link",
-                                    "format": "uri",
-                                    "title": "Thing Description"
+                                    "format": "uri"
+                                },
+                                "protocol": {
+                                    "icon": "lan"
+                                },
+                                "seen": {
+                                    "title": "Last discovered",
+                                    "icon": "schedule",
+                                    "format": "date-time"
                                 }
                             }
                         }
                     },
                     {
                         "widget": "container",
-                        "title": "Properties",
+                        "title": "Data collection",
                         "card": true,
-                        "redrawInterval": 10,
-                        "foreach": "$traverse('wot', 'thing', value.id, 'dj/wot/property/thing')",
-                        "itemsClass": "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
+                        "class": "lg:col-span-4",
+                        "children": [
+                            {
+                                "widget": "display",
+                                "display": "( $u := value.url; $r := $query('wot', 'latest')[device = $u]; {'properties': $count($r), 'collected': $max($r.$toMillis(at)) ~> $fromMillis()} )",
+                                "schema": {
+                                    "properties": {
+                                        "properties": {
+                                            "title": "Properties collected",
+                                            "icon": "sensors"
+                                        },
+                                        "collected": {
+                                            "title": "Last collected",
+                                            "icon": "schedule",
+                                            "format": "date-time"
+                                        }
+                                    }
+                                }
+                            },
+                            {
+                                "widget": "button",
+                                "text": "Collect now",
+                                "icon": "refresh",
+                                "roles": [
+                                    "admin"
+                                ],
+                                "onClick": "( $r := $call('collect', {'things': [value.url]}); $refresh(); $r )"
+                            }
+                        ]
+                    },
+                    {
+                        "widget": "container",
+                        "title": "Current values",
+                        "card": true,
+                        "redrawInterval": 60,
+                        "foreach": "( $u := value.url; $all('wot', 'property')[thing = $u and supported = true and $not($boolean(uri_variables))] )",
+                        "itemsClass": "grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3",
                         "children": [
                             {
                                 "widget": "display",
                                 "title": "${value.name}",
+                                "display": "$try(function() { $call('device', {'op': 'read', 'id': value.id}) }, function($e) { 'unavailable' })"
+                            }
+                        ]
+                    },
+                    {
+                        "widget": "container",
+                        "title": "History",
+                        "foreach": "( $u := value.url; $ok := $query('wot', 'latest')[device = $u and err = null].pname; $all('wot', 'property')[thing = $u and supported = true and name in $ok and (type in ['number', 'integer', 'boolean'] or (type = 'object' and ('number' in schema.properties.*.type or 'integer' in schema.properties.*.type)))] )",
+                        "itemsClass": "grid grid-cols-1 gap-4 lg:grid-cols-2",
+                        "children": [
+                            {
+                                "widget": "chart",
                                 "card": true,
-                                "display-pointer": "2.jsonata"
+                                "title": "${value.name}",
+                                "chart": "line",
+                                "expression": "(\n  $parse := function($v) { $try(function() { $parseJson($v) }, function($e) { $v }) };\n  $query('wot', 'history', {'property': value.id}).(\n    $v := $parse(val);\n    $nums := $type($v) = 'object' ? $sift($v, function($x) { $type($x) = 'number' }) : $exists(num) and num != null ? {'value': num};\n    $nums ? $merge([{'time': $fromMillis($toMillis(at), '[M01]-[D01] [H01]:[m01]')}, $nums])\n  )\n)",
+                                "chartOptions": {
+                                    "scales": {
+                                        "x": {
+                                            "stacked": false
+                                        },
+                                        "y": {
+                                            "stacked": false
+                                        }
+                                    },
+                                    "elements": {
+                                        "point": {
+                                            "radius": 0
+                                        }
+                                    }
+                                }
                             }
                         ]
                     },
                     {
                         "widget": "container",
                         "title": "Actions",
-                        "foreach": "$traverse('wot', 'thing', value.id, 'dj/wot/action/thing')",
+                        "foreach": "( $u := value.url; $all('wot', 'action')[thing = $u and supported = true] )",
                         "itemsClass": "grid grid-cols-1 gap-4 lg:grid-cols-2",
                         "children": [
                             {
                                 "widget": "button",
                                 "title": "${value.name}",
                                 "text": "Run",
-                                "onClick-pointer": "3.jsonata",
-                                "schemaExpression": "value.vars ? {\n  \"properties\": value.vars\n} : value.input"
+                                "icon": "play_arrow",
+                                "schemaExpression": "(\n  $in := $type(value.input) = 'object' ? value.input;\n  $fields := $exists($in.properties) ? $in.properties : $exists($in) ? {'input': $merge([$in, {'title': 'input'}])} : {};\n  {\n    'type': 'object',\n    'properties': $merge([$fields, value.uri_variables ? value.uri_variables : {}]),\n    'required': $in.required\n  }\n)",
+                                "onClick": "(\n  $names := $keys(value.uri_variables);\n  $vars := $sift(form, function($v, $k) { $k in $names });\n  $input := $type(value.input) = 'object' and $exists(value.input.properties) ? $sift(form, function($v, $k) { $not($k in $names) }) : form.input;\n  $result := $call('device', {'op': 'invoke', 'id': value.id, 'input': $input, 'vars': $vars});\n  $refresh();\n  $result = '' or $not($exists($result)) ? value.name & ' done' : value.name & ': ' & ($type($result) = 'string' ? $result : $string($result))\n)"
+                            }
+                        ]
+                    },
+                    {
+                        "widget": "container",
+                        "title": "Settings",
+                        "foreach": "( $u := value.url; $all('wot', 'property')[thing = $u and writable = true] )",
+                        "itemsClass": "grid grid-cols-1 gap-4 lg:grid-cols-2",
+                        "children": [
+                            {
+                                "widget": "button",
+                                "title": "${value.name}",
+                                "text": "Set",
+                                "icon": "edit",
+                                "schemaExpression": "{\n  'type': 'object',\n  'properties': $merge([\n    {'value': $merge([value.schema ~> | $ | {}, ['readOnly', 'writeOnly', 'observable', 'title', 'description'] |, {'title': 'new value'}])},\n    value.uri_variables ? value.uri_variables : {}\n  ]),\n  'required': ['value']\n}",
+                                "onClick": "(\n  $names := $keys(value.uri_variables);\n  $call('device', {'op': 'write', 'id': value.id, 'input': form.value, 'vars': $sift(form, function($v, $k) { $k in $names })});\n  $refresh();\n  value.name & ' set to ' & $string(form.value)\n)"
+                            }
+                        ],
+                        "if": "( $u := value.url; $count($all('wot', 'property')[thing = $u and writable = true]) > 0 )"
+                    },
+                    {
+                        "widget": "display",
+                        "title": "Events",
+                        "card": true,
+                        "if": "( $u := value.url; $count($all('wot', 'event')[thing = $u]) > 0 )",
+                        "display": "( $u := value.url; $all('wot', 'event')[thing = $u].{'event': name, 'description': description} )",
+                        "hideTableActions": true,
+                        "hideTablePagination": true
+                    },
+                    {
+                        "widget": "expansion",
+                        "text": "Thing Description (JSON)",
+                        "children": [
+                            {
+                                "widget": "display",
+                                "display": "value.td"
                             }
                         ]
                     }
                 ]
-            },
-            "tenantColumn": "role",
-            "roleMappings": {
-                "authenticated": "authenticated"
             }
         },
-        "action": {
-            "properties": {
-                "thing": {
-                    "ref": "dj/wot/thing/id",
-                    "displayWith": "fk"
-                }
+        "property": {
+            "dj-label": "${name}",
+            "instanceLayout": {
+                "widget": "page",
+                "frame": {
+                    "title": "${value.name}"
+                },
+                "children": [
+                    {
+                        "widget": "display",
+                        "title": "About",
+                        "card": true,
+                        "class": "md:col-span-6",
+                        "display": "{'device': {'href': '/resource/wot/thing/' & $encodeUrlComponent(value.thing), 'label': $read('wot', 'thing', value.thing).title}, 'description': value.description, 'type': value.type, 'unit': value.unit, 'writable': value.writable, 'link': value.read_href}",
+                        "schema": {
+                            "properties": {
+                                "device": {
+                                    "icon": "devices"
+                                },
+                                "description": {
+                                    "icon": "description"
+                                },
+                                "type": {
+                                    "icon": "data_object"
+                                },
+                                "unit": {
+                                    "icon": "straighten"
+                                },
+                                "writable": {
+                                    "icon": "edit"
+                                },
+                                "link": {
+                                    "icon": "link",
+                                    "format": "uri"
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "widget": "display",
+                        "title": "Current value",
+                        "card": true,
+                        "class": "md:col-span-6",
+                        "if": "value.supported = true and $not($boolean(value.uri_variables))",
+                        "display": "$try(function() { $call('device', {'op': 'read', 'id': value.id}) }, function($e) { 'unavailable' })"
+                    },
+                    {
+                        "widget": "chart",
+                        "title": "History",
+                        "card": true,
+                        "chart": "line",
+                        "if": "( $p := value; $p.supported = true and ($p.type in ['number', 'integer', 'boolean'] or ($p.type = 'object' and ('number' in $p.schema.properties.*.type or 'integer' in $p.schema.properties.*.type))) )",
+                        "expression": "(\n  $parse := function($v) { $try(function() { $parseJson($v) }, function($e) { $v }) };\n  $query('wot', 'history', {'property': value.id}).(\n    $v := $parse(val);\n    $nums := $type($v) = 'object' ? $sift($v, function($x) { $type($x) = 'number' }) : $exists(num) and num != null ? {'value': num};\n    $nums ? $merge([{'time': $fromMillis($toMillis(at), '[M01]-[D01] [H01]:[m01]')}, $nums])\n  )\n)",
+                        "chartOptions": {
+                            "scales": {
+                                "x": {
+                                    "stacked": false
+                                },
+                                "y": {
+                                    "stacked": false
+                                }
+                            },
+                            "elements": {
+                                "point": {
+                                    "radius": 0
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "widget": "table",
+                        "title": "Readings",
+                        "expression": "$reverse($query('wot', 'history', {'property': value.id})).{'time': at, 'value': val, 'error': err}",
+                        "schema": {
+                            "items": {
+                                "properties": {
+                                    "time": {
+                                        "format": "date-time"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ]
             }
         },
-        "assets": {
-            "properties": {
-                "datasheet": {
-                    "ref": "dj/wot/datasheet/ID",
-                    "displayWith": "fk"
-                }
-            }
+        "simulator": {
+            "dj-label": "Energy sensor ${id}",
+            "readRoles": [
+                "device",
+                "authenticated"
+            ],
+            "writeRoles": [
+                "device",
+                "scheduler"
+            ]
+        },
+        "datasheet": {
+            "dj-label": "${name}"
         }
-    },
-    "username": "postgres",
-    "password": "DJ1#\bXVYYcfpR2DwXP9huh68CDkl1jpVfSTHN",
-    "readRoles": [
-        "authenticated"
-    ]
+    }
 }

@@ -1,0 +1,4 @@
+{
+    "ID": "device",
+    "description": "Devices served by this platform (the simulated energy sensors) and the login the app uses to reach them"
+}

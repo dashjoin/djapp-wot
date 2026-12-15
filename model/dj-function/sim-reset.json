@@ -1,0 +1,9 @@
+{
+    "ID": "sim-reset",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Resets the energy meter of a simulated energy sensor (App API POST /rest/app/sim/sensor/{id}/resetEnergy)",
+    "roles": [
+        "device"
+    ]
+}

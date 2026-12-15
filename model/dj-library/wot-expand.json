@@ -1,0 +1,36 @@
+{
+    "ID": "wot-expand",
+    "description": "Expands the URI template of a form href with the values in $vars, e.g. https://a.org/level{?id} with {\"id\": \"water\"} gives https://a.org/level?id=water. Missing values are left out.",
+    "expression": "function($href, $vars) {(\n  $v := $type($vars) = 'object' ? $vars : {};\n  $value := function($name) { $exists($lookup($v, $name)) ? $encodeUrlComponent($type($lookup($v, $name)) = 'string' ? $lookup($v, $name) : $string($lookup($v, $name))) };\n  /* {?a,b} becomes ?a=1&b=2 (missing values left out) */\n  $h := $replace($href, /\\{\\?[^\\}]*\\}/, function($m) {(\n    $q := $split($substring($m.match, 2, $length($m.match) - 3), ',')[$exists($value($))].($ & '=' & $value($));\n    $count($q) ? '?' & $join($q, '&') : ''\n  )});\n  /* {a} becomes the value of a */\n  $replace($h, /\\{[^\\}]*\\}/, function($m) {(\n    $x := $value($substring($m.match, 1, $length($m.match) - 2));\n    $exists($x) ? $x : ''\n  )})\n)}",
+    "tests": [
+        {
+            "description": "query",
+            "parameters": [
+                "https://a.org/level{?id}",
+                {
+                    "id": "water"
+                }
+            ],
+            "expected": "https://a.org/level?id=water"
+        },
+        {
+            "description": "query missing",
+            "parameters": [
+                "https://a.org/level{?id,x}",
+                "undefined"
+            ],
+            "expected": "https://a.org/level"
+        },
+        {
+            "description": "path and number",
+            "parameters": [
+                "https://a.org/{room}/t{?step}",
+                {
+                    "room": "a b",
+                    "step": 2
+                }
+            ],
+            "expected": "https://a.org/a%20b/t?step=2"
+        }
+    ]
+}

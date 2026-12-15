@@ -1,7 +1,0 @@
-(
-$c := $read("wot", "thing", value.thing).credentials;
-$try(
-  function() { $curl("GET", value.href, {}, $c ? {"Authorization": $c} : {}) },
-  function($ex) { "unavailable" }
-)
-)

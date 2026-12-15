@@ -1,0 +1,18 @@
+/*
+  Talks to a device. Input:
+  {"op": "invoke" | "read" | "write", "id": <id of the action / property>, "input": <action input or new value>, "vars": <URI variables>}
+  Returns the device's answer.
+*/
+(
+  $x := $;
+  $x.op = 'invoke' ? (
+    $invoke := $use('wot-invoke') ~> $eval;
+    $invoke($read('wot', 'action', $x.id), $x.input, $x.vars)
+  ) : $x.op = 'read' ? (
+    $rd := $use('wot-read') ~> $eval;
+    $rd($read('wot', 'property', $x.id), $x.vars)
+  ) : $x.op = 'write' ? (
+    $write := $use('wot-write') ~> $eval;
+    $write($read('wot', 'property', $x.id), $x.input, $x.vars)
+  ) : $error('unknown operation ' & $x.op)
+)

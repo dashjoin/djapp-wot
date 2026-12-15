@@ -1,0 +1,16 @@
+{
+    "ID": "energy-history",
+    "type": "read",
+    "database": "dj/wot",
+    "query-pointer": "0.sql",
+    "roles": [
+        "authenticated"
+    ],
+    "arguments": {
+        "days": {
+            "type": "number",
+            "sample": 7
+        }
+    },
+    "comment": "Hourly power in W per floor over the last days"
+}

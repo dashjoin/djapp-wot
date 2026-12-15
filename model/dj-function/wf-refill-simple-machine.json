@@ -1,0 +1,9 @@
+{
+    "ID": "wf-refill-simple-machine",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Refill the simple coffee machine: Reads the resources of the simple coffee machine and refills every resource below 100.",
+    "roles": [
+        "authenticated"
+    ]
+}

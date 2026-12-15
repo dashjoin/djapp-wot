@@ -8,58 +8,64 @@
         "children": [
             {
                 "widget": "markdown",
+                "class": "lg:col-span-8",
                 "markdown-pointer": "markdown.md"
             },
             {
-                "widget": "container",
+                "widget": "display",
+                "title": "Overview",
                 "card": true,
-                "class": "md:col-span-4",
-                "title": "Generic Thing UI",
-                "children": [
-                    {
-                        "widget": "display",
-                        "display": "$all('wot', 'thing')[title = 'http-advanced-coffee-machine'][0].{'href': '/resource/wot/thing/' & $encodeUrlComponent(id), 'label': 'Manage the coffee machine based on JSON Schema forms'}"
+                "class": "lg:col-span-4",
+                "cached": true,
+                "display": "$query('wot', 'stats')[0]",
+                "schema": {
+                    "properties": {
+                        "devices": {
+                            "icon": "devices",
+                            "title": "Devices"
+                        },
+                        "properties": {
+                            "icon": "sensors",
+                            "title": "Properties"
+                        },
+                        "actions": {
+                            "icon": "play_circle",
+                            "title": "Actions"
+                        },
+                        "readings": {
+                            "icon": "storage",
+                            "title": "Readings"
+                        },
+                        "last_collection": {
+                            "icon": "schedule",
+                            "title": "Last collection",
+                            "format": "date-time"
+                        }
                     }
-                ]
+                }
             },
             {
                 "widget": "container",
-                "card": true,
-                "class": "md:col-span-4",
-                "title": "Voice Control",
+                "title": "Devices",
+                "foreach": "$all('wot', 'thing')^(title)",
+                "itemsClass": "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3",
                 "children": [
                     {
-                        "widget": "text",
-                        "icon": "mic",
-                        "text": "Brew coffee via voice command",
-                        "href": "/page/AI"
+                        "widget": "container",
+                        "card": true,
+                        "title": "${value.title}",
+                        "children": [
+                            {
+                                "widget": "display",
+                                "display": "{'href': '/resource/wot/thing/' & $encodeUrlComponent(value.url), 'label': value.description ? $replace(value.description, '\\\\n', ' ') : 'Open device'}"
+                            },
+                            {
+                                "widget": "display",
+                                "cached": true,
+                                "display": "( $parse := function($v) { $try(function() { $parseJson($v) }, function($e) { $v }) }; $u := value.url; $merge($query('wot', 'latest')[device = $u].{pname: err ? 'unavailable' : $parse(val)}) )"
+                            }
+                        ]
                     }
-                ]
-            },
-            {
-                "widget": "container",
-                "card": true,
-                "class": "md:col-span-4",
-                "title": "Energy Analytics",
-                "children": [
-                    {
-                        "widget": "text",
-                        "icon": "bar_chart",
-                        "text": "Energy consumption per floor",
-                        "href": "/page/Energy"
-                    }
-                ]
-            },
-            {
-                "widget": "table",
-                "title": "Managed Things",
-                "database": "wot",
-                "table": "thing",
-                "mode": "auto",
-                "columns": [
-                    "id",
-                    "title",
-                    "description"
                 ]
             }
         ]

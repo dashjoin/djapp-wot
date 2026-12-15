@@ -1,0 +1,6 @@
+{
+    "ID": "wot-invoke",
+    "description": "Invokes an action ($a: a record of the action table) on the device with the input $input. $vars: values of its URI variables (optional). Returns the output of the action.",
+    "expression": "function($a, $input, $vars) {(\n  $expand := $use('wot-expand') ~> $eval;\n  $cred := $read('wot', 'thing', $a.thing).credentials;\n  $headers := $merge([{'Accept': 'application/json'}, $cred ? {'Authorization': $cred} : {}]);\n  $curl($a.method ? $a.method : 'POST', $expand($a.href, $vars), $exists($input) and $input != null ? $input : '', $headers)\n)}",
+    "tests": []
+}

@@ -1,0 +1,9 @@
+{
+    "ID": "wf-brew-and-count",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Brew and count: Makes a medium espresso on the advanced coffee machine and increments the counter, so the counter tracks every drink served.",
+    "roles": [
+        "authenticated"
+    ]
+}

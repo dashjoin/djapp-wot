@@ -7,51 +7,85 @@
         },
         "children": [
             {
-                "widget": "analytics",
-                "card": true,
-                "class": "xl:col-span-6",
-                "title": "Number of Energy Readings in Given Range & per Floor",
-                "database": "wot",
-                "query": "energy",
-                "table": "saref:Sensor",
-                "columns": [
-                    {
-                        "name": "status",
-                        "aggregation": "COUNT"
-                    },
-                    {
-                        "name": "floor",
-                        "aggregation": "GROUP_BY"
-                    }
-                ],
-                "filter": [
-                    {
-                        "name": "status",
-                        "operator": "BETWEEN",
-                        "input": "slider"
-                    }
-                ]
+                "widget": "markdown",
+                "class": "lg:col-span-8",
+                "markdown-pointer": "markdown.md"
             },
             {
-                "widget": "analytics",
+                "widget": "display",
+                "title": "Load now",
                 "card": true,
-                "class": "xl:col-span-6",
-                "title": "Energy Consumption per Floor",
-                "database": "wot",
-                "query": "energy",
-                "table": "saref:Sensor",
-                "chart": "bar",
-                "columns": [
-                    {
-                        "name": "floor",
-                        "aggregation": "GROUP_BY"
-                    },
-                    {
-                        "name": "status",
-                        "aggregation": "SUM"
+                "class": "lg:col-span-4",
+                "display": "(\n  $d := $query('wot', 'energy-now')[$exists(power_w)];\n  $merge([\n    {'total': $round($sum($d.power_w) / 1000, 2) & ' kW'},\n    $d{'floor ' & floor: $round($sum(power_w) / 1000, 2) & ' kW'},\n    {'attention': $count($d[$exists(temp_c) and $exists(tmax) and (temp_c > tmax - 5 or temp_c < tmin)]) & ' sensor(s) near or outside the datasheet range'}\n  ])\n)",
+                "schema": {
+                    "properties": {
+                        "total": {
+                            "icon": "bolt"
+                        },
+                        "floor 1": {
+                            "icon": "looks_one"
+                        },
+                        "floor 2": {
+                            "icon": "looks_two"
+                        },
+                        "floor 3": {
+                            "icon": "looks_3"
+                        },
+                        "attention": {
+                            "icon": "thermostat"
+                        }
                     }
-                ],
-                "filter": []
+                }
+            },
+            {
+                "widget": "chart",
+                "title": "Load per floor in W, last 7 days",
+                "card": true,
+                "chart": "line",
+                "expression": "(\n  $h := $query('wot', 'energy-history', {'days': 7});\n  $g := $h{$fromMillis($toMillis(hour), '[M01]-[D01] [H01]:00', '+0100'): {'floor ' & floor: power_w}};\n  $each($g, function($v, $k) { $merge([{'time': $k}, $v]) })\n)",
+                "chartOptions": {
+                    "elements": {
+                        "point": {
+                            "radius": 0
+                        }
+                    },
+                    "scales": {
+                        "x": {
+                            "stacked": false
+                        },
+                        "y": {
+                            "stacked": false
+                        }
+                    }
+                }
+            },
+            {
+                "widget": "table",
+                "title": "Sensors",
+                "card": true,
+                "expression": "$query('wot', 'energy-now')[$exists(power_w)].{\n  'sensor': {'href': '/resource/wot/thing/' & $encodeUrlComponent(device), 'label': label},\n  'power (W)': power_w,\n  'temp. (°C)': temp_c,\n  'datasheet status': $exists(temp_c) and $exists(tmax) ? (\n    (temp_c > tmax or temp_c < tmin ? 'outside range' : temp_c > tmax - 5 ? 'near limit' : 'ok') & ' (' & tmin & ' to ' & tmax & ' °C)'\n  ),\n  'datasheet': datasheet ? {'href': datasheet, 'label': model}\n}"
+            },
+            {
+                "widget": "display",
+                "title": "Last result",
+                "card": true,
+                "if": "$exists(variable.energyResult)",
+                "display": "variable.energyResult"
+            },
+            {
+                "widget": "container",
+                "title": "Energy workflows",
+                "card": true,
+                "itemsClass": "flex flex-wrap gap-2",
+                "foreach": "( $list := $use('wot-workflows') ~> $eval; $list()[ID in ['wf-datasheet-check', 'wf-cool-hot-sensors', 'wf-eco-busiest-floor', 'wf-eco-off']] )",
+                "children": [
+                    {
+                        "widget": "button",
+                        "text": "${value.title}",
+                        "icon": "play_arrow",
+                        "onClick": "( $r := $call(value.ID); $setVariable('energyResult', {'workflow': value.title, 'result': $r}); $refresh(); value.title & ' done' )"
+                    }
+                ]
             }
         ]
     }

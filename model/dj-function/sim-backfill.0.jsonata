@@ -1,0 +1,29 @@
+/*
+  Generates 30 days of hourly readings (power and temperature) for the simulated energy sensors from the simulation
+  model, so the charts of a fresh demo are not empty. Values are in each sensor's own unit, like real readings.
+  The rows are marked simulated; running it again first deletes the previous ones (query delete-simulated).
+*/
+(
+  $query('wot', 'delete-simulated');
+  $model := $use('sim-model') ~> $eval;
+  $hour := $floor($toMillis($now()) / 3600000) * 3600000;
+  $things := $all('wot', 'thing')[$contains(url, '#urn:dashjoin:simulated-energy-sensor:')].url;
+  $all('wot', 'property')[thing in $things and semantic_type in ['saref:Power', 'saref:Temperature']].(
+    $p := $;
+    $sid := $number($substringAfter($p.thing, 'simulated-energy-sensor:'));
+    $s := $merge([$read('wot', 'simulator', $sid), {'eco': false}]);
+    $isPower := $p.semantic_type = 'saref:Power';
+    [1..720].(
+      $t := $hour - $ * 3600000;
+      $m := $model($s, $t);
+      $v := $isPower ?
+        ($p.unit = 'kW' ? $round($m.power_w / 1000, 4) : $m.power_w) :
+        ($p.unit = 'K' ? $round($m.temp_c + 273.15, 2) : $m.temp_c);
+      $create('wot', 'reading', {
+        'thing': $p.thing, 'property': $p.id, 'time': $fromMillis($t),
+        'value': $string($v), 'number': $v, 'simulated': true
+      })
+    )
+  );
+  $count($all('wot', 'reading')[simulated]) & ' simulated readings'
+)

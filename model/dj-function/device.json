@@ -1,0 +1,9 @@
+{
+    "ID": "device",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Reads / writes a property or invokes an action of a device",
+    "roles": [
+        "authenticated"
+    ]
+}

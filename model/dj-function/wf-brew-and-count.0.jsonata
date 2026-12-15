@@ -1,0 +1,13 @@
+/*
+  Brew and count: Makes a medium espresso on the advanced coffee machine and increments the counter, so the counter tracks every drink served.
+  Why: Combines two devices: the coffee machine has a servedCounter property, but reading it fails on this device. The counter device can keep the tally instead.
+*/
+(
+  $dev := function($op, $id, $input, $vars) { $call('device', {'op': $op, 'id': $id, 'input': $input, 'vars': $vars}) };
+  $adv := 'https://plugfest.thingweb.io/http-advanced-coffee-machine#';
+  $simple := 'https://plugfest.thingweb.io/smart-home-simple-coffee-machine#';
+  $counter := 'https://plugfest.thingweb.io/counter#';
+  $drink := $dev('invoke', $adv & 'makeDrink', null, {'drinkId': 'espresso', 'size': 'm', 'quantity': 1});
+  $dev('invoke', $counter & 'increment');
+  {'drink': $drink.message, 'drinks counted': $dev('read', $counter & 'count')}
+)

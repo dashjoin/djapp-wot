@@ -1,0 +1,13 @@
+{
+    "ID": "collect",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Reads all device properties and stores them as readings (hourly)",
+    "every": "1h",
+    "roles": [
+        "admin",
+        "scheduler",
+        "authenticated"
+    ],
+    "runas": "admin"
+}

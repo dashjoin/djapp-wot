@@ -1,0 +1,10 @@
+{
+    "ID": "energy-now",
+    "type": "read",
+    "database": "dj/wot",
+    "query-pointer": "0.sql",
+    "roles": [
+        "authenticated"
+    ],
+    "comment": "Current power in W and temperature in degC per energy device, with floor and datasheet temperature range"
+}

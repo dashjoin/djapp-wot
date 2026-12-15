@@ -1,0 +1,16 @@
+/*
+  Resource report for both coffee machines: Reads the resources of both coffee machines, shows each level in percent, and lists what needs refilling.
+  Why: The machines name and scale their resources differently (0-100 for coffeeBeans, 0-1000 for beans). One report in percent shows at a glance which machine can still serve.
+*/
+(
+  $dev := function($op, $id) { $call('device', {'op': $op, 'id': $id}) };
+  $level := function($r, $max) { $merge($keys($r).{$: $round($lookup($r, $) * 100 / $max) & ' %'}) };
+  $a := $dev('read', 'https://plugfest.thingweb.io/http-advanced-coffee-machine#allAvailableResources');
+  $s := $dev('read', 'https://plugfest.thingweb.io/smart-home-simple-coffee-machine#resources');
+  {
+    'advanced machine': $level($a, 100),
+    'simple machine': $level($s, 1000),
+    'refill': $append($keys($a)[$lookup($a, $) < 20].('advanced: ' & $), $keys($s)[$lookup($s, $) < 200].('simple: ' & $)) ~> $count() > 0 ?
+      $append($keys($a)[$lookup($a, $) < 20].('advanced: ' & $), $keys($s)[$lookup($s, $) < 200].('simple: ' & $)) : 'nothing'
+  }
+)

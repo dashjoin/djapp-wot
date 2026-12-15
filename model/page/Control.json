@@ -1,0 +1,46 @@
+{
+    "ID": "Control",
+    "layout": {
+        "widget": "page",
+        "frame": {
+            "title": "Voice Control"
+        },
+        "children": [
+            {
+                "widget": "button",
+                "title": "What should the devices do?",
+                "text": "Go",
+                "icon": "send",
+                "onClick-pointer": "onClick.jsonata",
+                "schema": {
+                    "type": "object",
+                    "required": [
+                        "command"
+                    ],
+                    "properties": {
+                        "command": {
+                            "widget": "voice",
+                            "multiline": true,
+                            "title": "Speak or type, e.g. \"make me a large latte\" or \"add 5 on the flask calculator\"",
+                            "class": "col-span-12"
+                        }
+                    }
+                }
+            },
+            {
+                "widget": "display",
+                "title": "Request",
+                "card": true,
+                "class": "md:col-span-6",
+                "display": "variable.request"
+            },
+            {
+                "widget": "display",
+                "title": "Response",
+                "card": true,
+                "class": "md:col-span-6",
+                "display": "variable.response"
+            }
+        ]
+    }
+}

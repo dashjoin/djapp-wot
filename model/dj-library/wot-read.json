@@ -1,0 +1,6 @@
+{
+    "ID": "wot-read",
+    "description": "Reads the current value of a property ($p: a record of the property table) from the device. $vars: values of its URI variables (optional).",
+    "expression": "function($p, $vars) {(\n  $expand := $use('wot-expand') ~> $eval;\n  $cred := $read('wot', 'thing', $p.thing).credentials;\n  $headers := $merge([{'Accept': 'application/json'}, $cred ? {'Authorization': $cred} : {}]);\n  $curl($p.read_method ? $p.read_method : 'GET', $expand($p.read_href, $vars), null, $headers)\n)}",
+    "tests": []
+}

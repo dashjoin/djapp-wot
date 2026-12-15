@@ -1,0 +1,9 @@
+{
+    "ID": "wf-morning-coffee",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Schedule morning coffee: Schedules a medium latte every day at 07:00 on the advanced coffee machine.",
+    "roles": [
+        "authenticated"
+    ]
+}

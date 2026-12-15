@@ -1,0 +1,9 @@
+{
+    "ID": "wf-sync-calculators",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Synchronize the calculators: Brings all three HTTP calculators to the highest of their results by adding the difference on each.",
+    "roles": [
+        "authenticated"
+    ]
+}

@@ -1,0 +1,9 @@
+{
+    "ID": "wf-cool-hot-sensors",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Cool down hot sensors: Switches on eco mode for every energy sensor whose temperature is within 5 \u00b0C of its datasheet limit, then reads the sensors again.",
+    "roles": [
+        "authenticated"
+    ]
+}

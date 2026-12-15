@@ -1,0 +1,9 @@
+{
+    "ID": "wf-fallback-brewing",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Brew with fallback: Brews an americano on the advanced coffee machine, or on the simple machine when the advanced one has fewer than 20 units of coffee beans or water.",
+    "roles": [
+        "authenticated"
+    ]
+}

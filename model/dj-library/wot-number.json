@@ -1,0 +1,27 @@
+{
+    "ID": "wot-number",
+    "description": "The number to chart for a property value: numbers as they are, true / false as 1 / 0, everything else nothing.",
+    "expression": "function($v) { $type($v) = 'number' ? $v : $type($v) = 'boolean' ? ($v ? 1 : 0) }",
+    "tests": [
+        {
+            "description": "number",
+            "parameters": [
+                3.5
+            ],
+            "expected": 3.5
+        },
+        {
+            "description": "bool",
+            "parameters": [
+                true
+            ],
+            "expected": 1
+        },
+        {
+            "description": "string",
+            "parameters": [
+                "x"
+            ]
+        }
+    ]
+}

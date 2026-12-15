@@ -1,0 +1,18 @@
+/* Cool down hot sensors: eco mode for every sensor within 5 °C of its datasheet limit */
+(
+  $devices := $query('wot', 'energy-now');
+  $eco := function($device) { $all('wot', 'property')[thing = $device and writable = true and type = 'boolean' and $contains($lowercase(name), 'eco')][0] };
+  $switch := function($list, $on) {(
+    $done := $list.(
+      $d := $;
+      $p := $eco($d.device);
+      $p ? ($call('device', {'op': 'write', 'id': $p.id, 'input': $on}); $d.label)
+    );
+    $count($done) ? $call('collect', {'things': $list[label in $done].device});
+    $done
+  )};
+  $hot := $devices[$exists(temp_c) and $exists(tmax) and temp_c > tmax - 5];
+  $done := $switch($hot, true);
+  $count($done) ? {'eco mode switched on': $done, 'note': 'Eco mode reduces the load by 30 percent, which lowers the temperature.'} :
+    'No sensor is within 5 °C of its datasheet limit.'
+)

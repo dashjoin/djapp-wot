@@ -1,0 +1,9 @@
+{
+    "ID": "sim-write",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Writes ecoMode of a simulated energy sensor (App API PUT /rest/app/sim/sensor/{id}/ecoMode)",
+    "roles": [
+        "device"
+    ]
+}

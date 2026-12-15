@@ -1,0 +1,14 @@
+/*
+  Brew with fallback: Brews an americano on the advanced coffee machine, or on the simple machine when the advanced one has fewer than 20 units of coffee beans or water.
+  Why: Both coffee machines can brew an americano. Checking the resources first avoids a failed order and spreads the load.
+*/
+(
+  $dev := function($op, $id, $input, $vars) { $call('device', {'op': $op, 'id': $id, 'input': $input, 'vars': $vars}) };
+  $adv := 'https://plugfest.thingweb.io/http-advanced-coffee-machine#';
+  $simple := 'https://plugfest.thingweb.io/smart-home-simple-coffee-machine#';
+  $counter := 'https://plugfest.thingweb.io/counter#';
+  $r := $dev('read', $adv & 'allAvailableResources');
+  $r.coffeeBeans < 20 or $r.water < 20 ?
+    {'machine': 'simple', 'answer': $dev('invoke', $simple & 'brew', 'americano')} :
+    {'machine': 'advanced', 'answer': $dev('invoke', $adv & 'makeDrink', null, {'drinkId': 'americano', 'size': 'm', 'quantity': 1}).message}
+)

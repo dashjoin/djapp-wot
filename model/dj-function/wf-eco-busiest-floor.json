@@ -1,0 +1,9 @@
+{
+    "ID": "wf-eco-busiest-floor",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Eco mode for the busiest floor: Adds up the current power of all energy sensors per floor (converting kW to W), and switches on eco mode for every sensor on the floor with the highest load.",
+    "roles": [
+        "authenticated"
+    ]
+}

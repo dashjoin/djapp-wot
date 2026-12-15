@@ -1,0 +1,6 @@
+(
+  $r := $call('command', form.command);
+  $setVariable('request', $r.request);
+  $setVariable('response', $r.response);
+  $r.request.explanation
+)

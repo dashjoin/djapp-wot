@@ -1,0 +1,9 @@
+{
+    "ID": "wf-datasheet-check",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Datasheet temperature check: Compares the current temperature of every energy sensor with the operating temperature range in the sensor's datasheet (linked from its Thing Description) and lists those outside the range or within 5 \u00b0C of the limit.",
+    "roles": [
+        "authenticated"
+    ]
+}

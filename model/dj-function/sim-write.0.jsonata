@@ -1,0 +1,7 @@
+/* Writes ecoMode of a simulated energy sensor (App API PUT /rest/app/sim/sensor/{id}/ecoMode) */
+(
+  $p := parameters;
+  $p.property = 'ecoMode' and $type(body) = 'boolean' ?
+    ($update('wot', 'simulator', $number($p.id), {'eco': body}); body) :
+    $error('only ecoMode can be written, with true or false')
+)

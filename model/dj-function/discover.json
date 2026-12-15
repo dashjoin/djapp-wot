@@ -1,0 +1,9 @@
+{
+    "ID": "discover",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Discovers the devices of a source (input: source id) or of all sources",
+    "roles": [
+        "admin"
+    ]
+}

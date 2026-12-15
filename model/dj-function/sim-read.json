@@ -1,0 +1,10 @@
+{
+    "ID": "sim-read",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Reads a property of a simulated energy sensor (App API GET /rest/app/sim/sensor/{id}/{property})",
+    "roles": [
+        "device"
+    ],
+    "runas": "authenticated"
+}

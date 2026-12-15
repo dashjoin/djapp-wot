@@ -1,0 +1,47 @@
+{
+    "ID": "wot-resolve",
+    "description": "Resolves a form href of a Thing Description against the base URL ($base: the TD base, or the URL the TD was loaded from). Returns an absolute URL.",
+    "expression": "function($base, $href) {(\n  $h := $replace($href, /^\\.\\//, '');\n  $contains($h, /^[a-zA-Z][a-zA-Z0-9+.-]*:/) ? $h :\n  $substring($h, 0, 1) = '/' ? $replace($base, /^([a-zA-Z][a-zA-Z0-9+.-]*:\\/\\/[^\\/]*).*$/, '$1') & $h :\n  (\n    $path := $replace($base, /^[a-zA-Z][a-zA-Z0-9+.-]*:\\/\\/[^\\/]*/, '');\n    ($contains($path, '/') ? $replace($base, /[^\\/]*$/, '') : $base & '/') & $h\n  )\n)}",
+    "tests": [
+        {
+            "description": "absolute",
+            "parameters": [
+                "https://a.org/x/",
+                "https://b.org/y"
+            ],
+            "expected": "https://b.org/y"
+        },
+        {
+            "description": "relative",
+            "parameters": [
+                "https://a.org/x/",
+                "properties/p"
+            ],
+            "expected": "https://a.org/x/properties/p"
+        },
+        {
+            "description": "relative dot",
+            "parameters": [
+                "https://a.org/x/",
+                "./properties/p"
+            ],
+            "expected": "https://a.org/x/properties/p"
+        },
+        {
+            "description": "root",
+            "parameters": [
+                "https://a.org/x/y",
+                "/p"
+            ],
+            "expected": "https://a.org/p"
+        },
+        {
+            "description": "host only",
+            "parameters": [
+                "https://a.org",
+                "p"
+            ],
+            "expected": "https://a.org/p"
+        }
+    ]
+}

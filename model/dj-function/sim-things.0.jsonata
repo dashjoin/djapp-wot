@@ -1,0 +1,29 @@
+/* Thing Descriptions of the simulated energy sensors (App API GET /rest/app/sim/things) */
+(
+  $all('wot', 'simulator')^(id).(
+    $s := $;
+    $a := model = 'A';
+    $path := '/rest/app/sim/sensor/' & id & '/';
+    $readForm := function($name) { [{'href': $path & $name, 'op': 'readproperty', 'htv:methodName': 'GET', 'contentType': 'application/json'}] };
+    {
+      '@context': ['https://www.w3.org/2022/wot/td/v1.1', {'saref': 'https://w3id.org/saref#', 'schema': 'https://schema.org/'}],
+      'id': 'urn:dashjoin:simulated-energy-sensor:' & id,
+      '@type': 'saref:Meter',
+      'title': 'Energy sensor ' & id & ' (floor ' & floor & ')',
+      'description': 'Simulated energy meter, model ' & model & ($a ? ': power in W, temperature in degree Celsius' : ': power in kW, temperature in Kelvin') & '. Served by this platform.',
+      'schema:floorLevel': $string(floor),
+      'links': [{'rel': 'describedby', 'href': datasheet, 'type': 'application/pdf'}],
+      'securityDefinitions': {'basic_sc': {'scheme': 'basic', 'in': 'header'}},
+      'security': 'basic_sc',
+      'properties': $merge([
+        {($a ? 'power' : 'activePower'): {'@type': 'saref:Power', 'title': 'Power', 'type': 'number', 'unit': $a ? 'W' : 'kW', 'readOnly': true, 'forms': $readForm($a ? 'power' : 'activePower')}},
+        {'temperature': {'@type': 'saref:Temperature', 'title': 'Temperature', 'type': 'number', 'unit': $a ? '°C' : 'K', 'readOnly': true, 'forms': $readForm('temperature')}},
+        {'energy': {'@type': 'saref:Energy', 'title': 'Energy meter', 'type': 'number', 'unit': $a ? 'Wh' : 'kWh', 'readOnly': true, 'forms': $readForm('energy')}},
+        {'ecoMode': {'title': 'Eco mode', 'description': 'Reduces the load by 30 percent', 'type': 'boolean', 'forms': [{'href': $path & 'ecoMode', 'op': ['readproperty', 'writeproperty'], 'contentType': 'application/json'}]}}
+      ]),
+      'actions': {
+        'resetEnergy': {'title': 'Reset energy meter', 'description': 'Sets the energy meter to 0', 'forms': [{'href': $path & 'resetEnergy', 'op': 'invokeaction', 'htv:methodName': 'POST', 'contentType': 'application/json'}]}
+      }
+    }
+  )
+)

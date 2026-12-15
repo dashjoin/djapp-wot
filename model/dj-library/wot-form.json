@@ -1,0 +1,90 @@
+{
+    "ID": "wot-form",
+    "description": "Picks the form of an affordance for an operation: $forms (the forms of a property / action), $op (readproperty, writeproperty, invokeaction, ...), $method (the default HTTP method of the operation), $base (see wot-resolve). A form without op counts as the default operation; a form without contentType counts as JSON. HTTP(S) forms are preferred. Returns {href, method, protocol} or nothing.",
+    "expression": "function($forms, $op, $method, $base) {(\n  $resolve := $use('wot-resolve') ~> $eval;\n  $candidates := $forms[\n    ($not($exists(op)) or $op in op) and\n    ($not($exists(contentType)) or $contains(contentType, 'json'))\n  ].(\n    $href := $resolve($base, href);\n    {\n      'href': $href,\n      'method': $exists($.'htv:methodName') ? $.'htv:methodName' : $method,\n      'protocol': $lowercase($substringBefore($href, ':'))\n    }\n  );\n  $http := $candidates[protocol in ['http', 'https']];\n  $count($http) ? $http[0] : $candidates[0]\n)}",
+    "tests": [
+        {
+            "description": "default op and method",
+            "parameters": [
+                [
+                    {
+                        "href": "https://a.org/p"
+                    }
+                ],
+                "readproperty",
+                "GET",
+                "https://a.org/"
+            ],
+            "expected": {
+                "href": "https://a.org/p",
+                "method": "GET",
+                "protocol": "https"
+            }
+        },
+        {
+            "description": "op and http method",
+            "parameters": [
+                [
+                    {
+                        "href": "coap://a.org/p",
+                        "op": [
+                            "readproperty"
+                        ]
+                    },
+                    {
+                        "href": "p",
+                        "op": "writeproperty",
+                        "htv:methodName": "POST"
+                    },
+                    {
+                        "href": "q",
+                        "op": [
+                            "readproperty",
+                            "writeproperty"
+                        ]
+                    }
+                ],
+                "writeproperty",
+                "PUT",
+                "https://a.org/"
+            ],
+            "expected": {
+                "href": "https://a.org/p",
+                "method": "POST",
+                "protocol": "https"
+            }
+        },
+        {
+            "description": "skip non json",
+            "parameters": [
+                [
+                    {
+                        "href": "https://a.org/img",
+                        "contentType": "image/svg+xml"
+                    }
+                ],
+                "readproperty",
+                "GET",
+                "https://a.org/"
+            ]
+        },
+        {
+            "description": "only coap",
+            "parameters": [
+                [
+                    {
+                        "href": "coap://a.org/p"
+                    }
+                ],
+                "readproperty",
+                "GET",
+                "https://a.org/"
+            ],
+            "expected": {
+                "href": "coap://a.org/p",
+                "method": "GET",
+                "protocol": "coap"
+            }
+        }
+    ]
+}

@@ -1,0 +1,142 @@
+-- Web of Things schema. Runs every time the database is connected, so it never drops data.
+
+-- discovery URLs: a Thing Description, a list of them, or a host / Thing Description Directory
+create table if not exists source (
+  id serial primary key,
+  url text not null unique,
+  title text,
+  status text,
+  message text,
+  last_run timestamptz
+);
+
+-- a discovered device, keyed by the URL of its Thing Description (TD ids are not always stable)
+create table if not exists thing (
+  url text primary key,
+  source integer references source(id) on delete cascade,
+  title text not null,
+  description text,
+  base text,
+  protocol text,
+  supported boolean,
+  td jsonb,
+  last_seen timestamptz
+);
+
+-- ids of property / action / event are "<thing url>#<name>", so they stay stable across discoveries
+create table if not exists property (
+  id text primary key,
+  thing text not null references thing(url) on delete cascade,
+  name text not null,
+  title text,
+  description text,
+  type text,
+  unit text,
+  writable boolean,
+  observable boolean,
+  schema jsonb,
+  read_href text,
+  write_href text,
+  write_method text,
+  uri_variables jsonb,
+  supported boolean
+);
+
+create table if not exists action (
+  id text primary key,
+  thing text not null references thing(url) on delete cascade,
+  name text not null,
+  title text,
+  description text,
+  input jsonb,
+  output jsonb,
+  uri_variables jsonb,
+  href text,
+  method text,
+  supported boolean
+);
+
+create table if not exists event (
+  id text primary key,
+  thing text not null references thing(url) on delete cascade,
+  name text not null,
+  title text,
+  description text,
+  data jsonb,
+  href text
+);
+
+-- one value of a property, collected hourly; number holds numeric values for charts
+create table if not exists reading (
+  id bigserial primary key,
+  thing text not null references thing(url) on delete cascade,
+  property text not null references property(id) on delete cascade,
+  time timestamptz not null,
+  value text,              -- strings as they are, everything else as JSON
+  number double precision,
+  error text
+);
+create index if not exists reading_property_time on reading(property, time);
+
+
+-- demo environment: the public Eclipse Thingweb test things (HTTP, CoAP and MQTT)
+insert into source(url, title) values
+  ('https://plugfest.thingweb.io/http-advanced-coffee-machine', 'Advanced coffee machine'),
+  ('https://plugfest.thingweb.io/smart-home-simple-coffee-machine', 'Simple coffee machine'),
+  ('https://plugfest.thingweb.io/counter', 'Counter'),
+  ('https://plugfest.thingweb.io/http-express-calculator-simple', 'Calculator (Express)'),
+  ('https://plugfest.thingweb.io/http-express-calculator-content-negotiation', 'Calculator (Express, content negotiation)'),
+  ('https://plugfest.thingweb.io/http-flask-calculator', 'Calculator (Flask)'),
+  ('https://plugfest.thingweb.io/http-data-schema-thing', 'Data schema test thing'),
+  ('coap://plugfest.thingweb.io:5685/smart-home-smart-clock', 'Smart clock (CoAP)'),
+  ('coap://plugfest.thingweb.io:5683/coap-calculator-simple', 'Calculator (CoAP)'),
+  ('mqtt://plugfest.thingweb.io/mqtt-calculator', 'Calculator (MQTT)'),
+  ('mqtt://plugfest.thingweb.io/smart-home-presence-sensor', 'Presence sensor (MQTT)')
+on conflict (url) do nothing;
+
+-- added later: logins per discovery URL, HTTP method of property reads, semantic type of properties
+alter table source add column if not exists credentials text;
+alter table thing add column if not exists credentials text;
+alter table property add column if not exists read_method text;
+alter table property add column if not exists semantic_type text;
+
+-- background knowledge: datasheets of the sensor models, linked from the Thing Descriptions (rel describedby)
+create table if not exists datasheet (
+  url text primary key,
+  name text not null,
+  min_temp double precision,
+  max_temp double precision
+);
+insert into datasheet(url, name, min_temp, max_temp) values
+  ('https://cache.industry.siemens.com/dl/files/239/109973239/att_1293296/v1/SIE_DS_InhabEM.pdf', 'Siemens energy meter (SIE_DS_InhabEM)', -40, 50),
+  ('https://assets.new.siemens.com/siemens/assets/api/uuid:add7ae8b-ea57-44ea-90e3-d174f4d69540/smart7ktcatalog2019.pdf', 'Siemens SENTRON 7KT (smart7kt)', -20, 60)
+on conflict (url) do update set name = excluded.name, min_temp = excluded.min_temp, max_temp = excluded.max_temp;
+
+-- simulated energy sensors served by this platform (App API /rest/app/sim/...), see function sim-api
+-- model A reports power in W and temperature in degC, model B activePower in kW and temperature in K
+create table if not exists simulator (
+  id integer primary key,
+  model text not null,
+  floor integer not null,
+  base_load double precision not null,
+  datasheet text references datasheet(url),
+  eco boolean,
+  meter_wh double precision,
+  updated timestamptz
+);
+insert into simulator(id, model, floor, base_load, datasheet, eco, meter_wh) values
+  (1, 'A', 1, 300, 'https://cache.industry.siemens.com/dl/files/239/109973239/att_1293296/v1/SIE_DS_InhabEM.pdf', false, 0),
+  (2, 'A', 1, 450, 'https://cache.industry.siemens.com/dl/files/239/109973239/att_1293296/v1/SIE_DS_InhabEM.pdf', false, 0),
+  (3, 'B', 1, 380, 'https://assets.new.siemens.com/siemens/assets/api/uuid:add7ae8b-ea57-44ea-90e3-d174f4d69540/smart7ktcatalog2019.pdf', false, 0),
+  (4, 'B', 2, 800, 'https://assets.new.siemens.com/siemens/assets/api/uuid:add7ae8b-ea57-44ea-90e3-d174f4d69540/smart7ktcatalog2019.pdf', false, 0),
+  (5, 'A', 2, 950, 'https://cache.industry.siemens.com/dl/files/239/109973239/att_1293296/v1/SIE_DS_InhabEM.pdf', false, 0),
+  (6, 'B', 2, 700, 'https://assets.new.siemens.com/siemens/assets/api/uuid:add7ae8b-ea57-44ea-90e3-d174f4d69540/smart7ktcatalog2019.pdf', false, 0),
+  (7, 'A', 3, 1500, 'https://cache.industry.siemens.com/dl/files/239/109973239/att_1293296/v1/SIE_DS_InhabEM.pdf', false, 0),
+  (8, 'A', 3, 1700, 'https://cache.industry.siemens.com/dl/files/239/109973239/att_1293296/v1/SIE_DS_InhabEM.pdf', false, 0),
+  (9, 'B', 3, 1600, 'https://assets.new.siemens.com/siemens/assets/api/uuid:add7ae8b-ea57-44ea-90e3-d174f4d69540/smart7ktcatalog2019.pdf', false, 0)
+on conflict (id) do nothing;
+
+insert into source(url, title, credentials) values
+  ('platform:/rest/app/sim/things', 'Simulated energy sensors (served by this platform)', 'simulator')
+on conflict (url) do nothing;
+alter table reading add column if not exists simulated boolean;  -- true for history generated by sim-backfill

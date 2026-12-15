@@ -1,0 +1,16 @@
+/* Reads a property of a simulated energy sensor (App API GET /rest/app/sim/sensor/{id}/{property}) */
+(
+  $p := parameters;
+  $s := $read('wot', 'simulator', $number($p.id));
+  $s ? (
+    $model := $use('sim-model') ~> $eval;
+    $m := $model($s, $toMillis($now()));
+    $a := $s.model = 'A';
+    $p.property = 'power' and $a ? $m.power_w :
+    $p.property = 'activePower' and $not($a) ? $round($m.power_w / 1000, 4) :
+    $p.property = 'temperature' ? ($a ? $m.temp_c : $round($m.temp_c + 273.15, 2)) :
+    $p.property = 'energy' ? ($a ? $round($s.meter_wh, 1) : $round($s.meter_wh / 1000, 4)) :
+    $p.property = 'ecoMode' ? $s.eco = true :
+    $error('unknown property ' & $p.property)
+  ) : $error('unknown sensor ' & $p.id)
+)

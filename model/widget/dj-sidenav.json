@@ -1,0 +1,10 @@
+{
+    "ID": "dj-sidenav",
+    "layout": {
+        "widget": "tree",
+        "query": null,
+        "database": null,
+        "cached": null,
+        "expression": "[{'text': 'Home', 'icon': 'home', 'href': '/page/Home'}, {'text': 'Devices', 'icon': 'devices', 'children': $all('wot', 'thing')^(title).{'text': title, 'icon': 'sensors', 'href': '/resource/wot/thing/' & $encodeUrlComponent(url)}}, {'text': 'Energy', 'icon': 'bolt', 'href': '/page/Energy'}, {'text': 'Voice control', 'icon': 'mic', 'href': '/page/Control'}, {'text': 'Workflows', 'icon': 'account_tree', 'href': '/page/Workflows'}, {'text': 'Discovery', 'icon': 'travel_explore', 'href': '/page/Discovery'}, {'text': 'Data', 'icon': 'table_chart', 'roles': ['admin'], 'children': [{'text': 'Readings', 'icon': 'timeline', 'href': '/table/wot/reading'}, {'text': 'Properties', 'icon': 'sensors', 'href': '/table/wot/property'}, {'text': 'Actions', 'icon': 'play_circle', 'href': '/table/wot/action'}, {'text': 'Events', 'icon': 'notifications', 'href': '/table/wot/event'}]}]"
+    }
+}

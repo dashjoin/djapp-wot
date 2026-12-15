@@ -1,0 +1,23 @@
+{
+    "ID": "sim-model",
+    "description": "The physics of the simulated energy sensors: for a simulator row $s and a time $millis, returns {power_w, temp_c}. Floors 1 and 2 are offices (load follows working hours on weekdays), floor 3 is a server room (high load all day, peaking in the afternoon). The temperature follows the load; on floor 3 it can exceed the 50 degC limit of the InhabEM datasheet.",
+    "expression": "function($s, $millis) {(\n  /* sine (JSONata has none): x = t + pi with t in [-pi, pi), sin(x) = -sin(t), Taylor series of sin(t) */\n  $sin := function($x) {(\n    $t := $x - 6.28318531 * $floor($x / 6.28318531) - 3.14159265;\n    -($t - $power($t, 3) / 6 + $power($t, 5) / 120 - $power($t, 7) / 5040 + $power($t, 9) / 362880 - $power($t, 11) / 39916800)\n  )};\n  $h := $number($fromMillis($millis, '[H]', '+0100')) + $number($fromMillis($millis, '[m]', '+0100')) / 60;\n  $weekday := $number($fromMillis($millis, '[F1]', '+0100')) <= 5;\n  $pi := 3.14159265;\n  $curve := $s.floor = 3 ?\n      ($h >= 8 and $h < 20 ? 0.75 + 0.25 * $sin($pi * ($h - 8) / 12) : 0.75) :\n      ($weekday and $h >= 7 and $h < 19 ? 0.35 + 0.65 * $sin($pi * ($h - 7) / 12) : 0.3);\n  $noise := 1 + 0.05 * $sin($millis / 5400000 * (0.7 + $s.id * 0.13)) + 0.03 * $sin($millis / 13000000 * (1 + $s.id / 5));\n  $load := $s.base_load * $curve * ($s.eco = true ? 0.7 : 1) * $noise;\n  {\n    'power_w': $round($load, 1),\n    'temp_c': $round($s.floor = 3 ? 28 + $load / 75 : 21 + 2 * $curve + 0.5 * $sin($millis / 7200000 * (1 + $s.id / 7)), 1)\n  }\n)}",
+    "tests": [
+        {
+            "description": "office at night",
+            "parameters": [
+                {
+                    "id": 1,
+                    "floor": 1,
+                    "base_load": 300,
+                    "eco": false
+                },
+                1765756800000
+            ],
+            "expected": {
+                "power_w": 96.1,
+                "temp_c": 21.1
+            }
+        }
+    ]
+}

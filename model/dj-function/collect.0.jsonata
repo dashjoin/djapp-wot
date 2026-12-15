@@ -1,0 +1,25 @@
+/*
+  Reads every supported property (without URI variables) and stores one reading each.
+  Input (optional): {"things": [<thing url>, ...]} to collect only these devices.
+  A property that cannot be read is stored with its error. Readings older than 30 days are deleted.
+*/
+(
+  $readProperty := $use('wot-read') ~> $eval;
+  $number := $use('wot-number') ~> $eval;
+  $only := $.things;
+  $props := $all('wot', 'property')[supported = true and $not($boolean(uri_variables)) and ($not($exists($only)) or thing in $only)];
+  $t := $now();
+  $n := $count($props.(
+    $p := $;
+    $r := $try(function() { {'value': $readProperty($p)} }, function($e) { {'error': $e.message} });
+    $create('wot', 'reading', {
+      'thing': $p.thing, 'property': $p.id, 'time': $t,
+      'value': $exists($r.value) ? ($type($r.value) = 'string' ? $r.value : $string($r.value)) : null,
+      'number': $exists($number($r.value)) ? $number($r.value) : null,
+      'error': $exists($r.error) ? $r.error : null
+    });
+    1
+  ));
+  $try(function() { $adHocQuery('wot', "delete from reading where time < now() - interval '30 days'") });
+  $n & ' readings collected'
+)

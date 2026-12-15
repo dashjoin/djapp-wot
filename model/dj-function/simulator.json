@@ -1,0 +1,12 @@
+{
+    "ID": "simulator",
+    "djClassName": "org.dashjoin.function.Credentials",
+    "username": "device",
+    "password": "DJ1#\bjbJBwlqeryksj1JhKQfMsBI5qdbRmnJxBwgs0ehKP7I=",
+    "apiKey": false,
+    "comment": "Login of the app at the simulated energy sensors (a platform user with the role device)",
+    "roles": [
+        "authenticated",
+        "scheduler"
+    ]
+}

@@ -1,0 +1,32 @@
+openapi: "3.0.3"
+info:
+  version: "1"
+  title: "Simulated energy sensors"
+  description: "Web of Things devices served by this platform, so the demo has devices of its own. Their Thing Descriptions are at /rest/app/sim/things."
+security:
+- Basic_Auth: []
+components:
+  securitySchemes:
+    Basic_Auth:
+      type: "http"
+      scheme: "basic"
+paths:
+  /sim/things:
+    get:
+      operationId: "sim-things"
+  /sim/sensor/{id}/resetEnergy:
+    post:
+      operationId: "sim-reset"
+      parameters:
+      - {name: "id", in: "path", required: true, schema: {type: "string"}}
+  /sim/sensor/{id}/{property}:
+    get:
+      operationId: "sim-read"
+      parameters:
+      - {name: "id", in: "path", required: true, schema: {type: "string"}}
+      - {name: "property", in: "path", required: true, schema: {type: "string"}}
+    put:
+      operationId: "sim-write"
+      parameters:
+      - {name: "id", in: "path", required: true, schema: {type: "string"}}
+      - {name: "property", in: "path", required: true, schema: {type: "string"}}

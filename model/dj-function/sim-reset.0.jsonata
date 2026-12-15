@@ -1,0 +1,5 @@
+/* Resets the energy meter of a simulated energy sensor (App API POST /rest/app/sim/sensor/{id}/resetEnergy) */
+(
+  $update('wot', 'simulator', $number(parameters.id), {'meter_wh': 0, 'updated': $now()});
+  'energy meter reset'
+)

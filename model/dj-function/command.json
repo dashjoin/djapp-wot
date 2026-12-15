@@ -1,0 +1,9 @@
+{
+    "ID": "command",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Runs a natural language device command via the LLM",
+    "roles": [
+        "authenticated"
+    ]
+}

@@ -1,0 +1,9 @@
+{
+    "ID": "wf-eco-off",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "End eco mode: Reads the eco mode of every energy sensor and switches it off where it is on.",
+    "roles": [
+        "authenticated"
+    ]
+}

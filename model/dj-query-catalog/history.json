@@ -1,0 +1,16 @@
+{
+    "ID": "history",
+    "type": "read",
+    "database": "dj/wot",
+    "query-pointer": "0.sql",
+    "roles": [
+        "authenticated"
+    ],
+    "comment": "All readings of a property",
+    "arguments": {
+        "property": {
+            "type": "string",
+            "sample": "https://plugfest.thingweb.io/counter#count"
+        }
+    }
+}

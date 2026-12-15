@@ -1,0 +1,9 @@
+{
+    "ID": "sim-backfill",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Generates 30 days of simulated history for the simulated energy sensors (run once after discovering them)",
+    "roles": [
+        "admin"
+    ]
+}

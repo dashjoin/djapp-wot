@@ -1,0 +1,41 @@
+/*
+  Turns a spoken or typed command (input: the text) into one device operation with an LLM and runs it.
+  Returns {request: the operation chosen, response: the device's answer}.
+*/
+(
+  /* the operations the assistant may use */
+  $catalog := $append(
+    $all('wot', 'action')[supported = true].{'operation': 'invoke', 'id': id, 'description': description, 'input': input, 'uri_variables': uri_variables},
+    $all('wot', 'property')[supported = true].{'operation': writable ? 'read or write' : 'read', 'id': id, 'description': description, 'schema': schema, 'uri_variables': uri_variables}
+  );
+  $answer := $curl('POST', 'https://api.openai.com/v1/chat/completions', {
+    'model': 'gpt-5.4-mini',
+    'messages': [
+      {'role': 'system', 'content': 'You control Web of Things devices. Map the user request to exactly one operation of this catalog. input is the JSON encoded action input or new property value (empty for reads), vars the JSON encoded URI variables (empty if none). Catalog: ' & $string($catalog)},
+      {'role': 'user', 'content': $}
+    ],
+    'response_format': {
+      'type': 'json_schema',
+      'json_schema': {
+        'name': 'operation',
+        'strict': true,
+        'schema': {
+          'type': 'object',
+          'additionalProperties': false,
+          'required': ['operation', 'id', 'input', 'vars', 'explanation'],
+          'properties': {
+            'operation': {'type': 'string', 'enum': ['invoke', 'read', 'write', 'none']},
+            'id': {'type': 'string'},
+            'input': {'type': 'string'},
+            'vars': {'type': 'string'},
+            'explanation': {'type': 'string'}
+          }
+        }
+      }
+    }
+  }, {'Authorization': 'openai'}).choices[0].message.content ~> $parseJson();
+  $json := function($s) { $s ? $parseJson($s) };
+  $result := $answer.operation in ['invoke', 'read', 'write'] ?
+    $call('device', {'op': $answer.operation, 'id': $answer.id, 'input': $json($answer.input), 'vars': $json($answer.vars)});
+  {'request': $answer, 'response': $result = '' ? 'done' : $result}
+)

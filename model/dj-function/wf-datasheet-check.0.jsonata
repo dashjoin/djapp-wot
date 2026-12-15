@@ -1,0 +1,13 @@
+/* Datasheet check: compares the temperature of every energy sensor with the operating range of its datasheet */
+(
+  $devices := $query('wot', 'energy-now')[$exists(temp_c) and $exists(tmax)];
+  $rows := $devices.{
+    'sensor': label, 'floor': floor, 'temperature': temp_c & ' °C', 'range': tmin & ' to ' & tmax & ' °C',
+    'status': temp_c > tmax or temp_c < tmin ? 'outside the datasheet range' : temp_c > tmax - 5 ? 'within 5 °C of the limit' : 'ok'
+  };
+  {
+    'summary': $count($rows[status != 'ok']) = 0 ? 'All ' & $count($rows) & ' sensors are within their datasheet range.' :
+      $count($rows[status != 'ok']) & ' of ' & $count($rows) & ' sensors need attention.',
+    'sensors': [$rows^((status = 'ok' ? 1 : 0), $number(floor), sensor)]
+  }
+)

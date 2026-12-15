@@ -1,0 +1,119 @@
+/*
+  Discovers the devices of one source (input: its id) or of all sources (no input).
+  A source URL may point to (a URL starting with platform: is relative to this platform, see the setting platform-url)
+  - a Thing Description (one device)
+  - a JSON array of Thing Descriptions or of TD URLs (e.g. the /things API of a Thing Description Directory)
+  - a host: then /.well-known/wot and /things are tried
+  Devices, properties, actions and events are added or updated; ones that disappeared are removed.
+  Then a first set of readings is collected for the source.
+*/
+(
+  $form := $use('wot-form') ~> $eval;
+  $resolve := $use('wot-resolve') ~> $eval;
+  $http := ['http', 'https'];
+  $protocol := function($url) { $lowercase($substringBefore($url, ':')) };
+  $isTd := function($x) { $type($x) = 'object' and ($exists($x.properties) or $exists($x.actions) or $exists($x.events)) };
+  $platform := $read('config', 'dj-config', 'platform-url').string;
+  $absolute := function($url) { $substring($url, 0, 9) = 'platform:' ? $replace($platform, /\/$/, '') & $substring($url, 9) : $url };
+  $fetch := function($url, $cred) { $try(function() { {'ok': $curl('GET', $url, null, $merge([{'Accept': 'application/td+json, application/json'}, $cred ? {'Authorization': $cred} : {}]))} }, function($e) { {'error': $e.message} }) };
+  $or := function($x) { $exists($x) ? $x : null };
+
+  /* [{key, td}] found at a URL */
+  $tdsAt := function($url, $depth, $cred) {(
+    $r := $fetch($url, $cred);
+    $r.error ? [] :
+    $isTd($r.ok) ? [{'key': $url, 'td': $r.ok}] :
+    $type($r.ok) = 'array' ? [$r.ok.(
+      $isTd($) ? {'key': $url & '#' & ($.id ? $.id : $.title), 'td': $} :
+      ($type($) = 'string' and $depth < 1) ? $tdsAt($resolve($url, $), $depth + 1, $cred)
+    )] :
+    []
+  )};
+
+  /* the rows of one Thing Description */
+  $rows := function($k, $td, $source, $cred) {(
+    $base := $td.base ? $td.base : $substringBefore($k & '#', '#');
+    $props := $each($td.properties, function($v, $n) {(
+      $r := $form($v.forms, 'readproperty', 'GET', $base);
+      $w := $v.readOnly = true ? undefined : $form($v.forms, 'writeproperty', 'PUT', $base);
+      $w := $w.method = 'GET' ? undefined : $w;
+      {
+        'id': $k & '#' & $n, 'thing': $k, 'name': $n,
+        'title': $or($v.title), 'description': $or($v.description), 'type': $or($v.type), 'unit': $or($v.unit),
+        'writable': $exists($w) and $w.protocol in $http,
+        'observable': $v.observable = true ? true : false,
+        'schema': $v ~> | $ | {}, ['forms'] |,
+        'semantic_type': $or($v.'@type'),
+        'read_href': $or($r.href), 'read_method': $or($r.method), 'write_href': $or($w.href), 'write_method': $or($w.method),
+        'uri_variables': $or($v.uriVariables),
+        'supported': $r.protocol in $http and $not($v.writeOnly = true)
+      }
+    )});
+    $actions := $each($td.actions, function($v, $n) {(
+      $f := $form($v.forms, 'invokeaction', 'POST', $base);
+      {
+        'id': $k & '#' & $n, 'thing': $k, 'name': $n,
+        'title': $or($v.title), 'description': $or($v.description),
+        'input': $or($v.input), 'output': $or($v.output), 'uri_variables': $or($v.uriVariables),
+        'href': $or($f.href), 'method': $or($f.method),
+        'supported': $f.protocol in $http
+      }
+    )});
+    $events := $each($td.events, function($v, $n) {
+      {
+        'id': $k & '#' & $n, 'thing': $k, 'name': $n,
+        'title': $or($v.title), 'description': $or($v.description), 'data': $or($v.data),
+        'href': $v.forms[0].href ? $resolve($base, $v.forms[0].href) : null
+      }
+    });
+    {
+      'thing': {
+        'url': $k, 'source': $source, 'title': $td.title ? $td.title : $k, 'description': $or($td.description),
+        'base': $base,
+        'protocol': $protocol(([$props.read_href, $actions.href, $k])[0]),
+        'supported': true in [$props.supported, $actions.supported],
+        'td': $td, 'credentials': $or($cred), 'last_seen': $now()
+      },
+      'property': [$props], 'action': [$actions], 'event': [$events]
+    }
+  )};
+
+  $sources := $exists($) ? [$read('wot', 'source', $)] : $all('wot', 'source');
+  $sources.(
+    $s := $;
+    $url := $absolute($s.url);
+    $p := $protocol($url);
+    $found := $p in $http ? (
+      $direct := $tdsAt($url, 0, $s.credentials);
+      $count($direct) ? $direct : (
+        $host := $replace($url, /^([a-zA-Z]+:\/\/[^\/]*).*$/, '$1');
+        $wk := $tdsAt($host & '/.well-known/wot', 0, $s.credentials);
+        $count($wk) ? $wk : $tdsAt($host & '/things', 0, $s.credentials)
+      )
+    ) : [];
+    $error := $p in $http ?
+      ($count($found) ? undefined : 'no Thing Description found at this URL') :
+      'the ' & $uppercase($p) & ' protocol is not supported: the platform reaches devices over HTTP only';
+
+    $found.(
+      $x := $rows(key, td, $s.id, $s.credentials);
+      $upsert('wot', 'thing', $x.thing);
+      $old := $all('wot', 'property')[thing = $x.thing.url and $not(id in $x.property.id)];
+      $old.$delete('wot', 'property', id);
+      $all('wot', 'action')[thing = $x.thing.url and $not(id in $x.action.id)].$delete('wot', 'action', id);
+      $all('wot', 'event')[thing = $x.thing.url and $not(id in $x.event.id)].$delete('wot', 'event', id);
+      $x.property.$upsert('wot', 'property', $);
+      $x.action.$upsert('wot', 'action', $);
+      $x.event.$upsert('wot', 'event', $)
+    );
+    $all('wot', 'thing')[source = $s.id and $not(url in $found.key)].$delete('wot', 'thing', url);
+
+    $collected := $count($found) ? $call('collect', {'things': [$found.key]});
+    $update('wot', 'source', $s.id, {
+      'status': $error ? 'error' : 'ok',
+      'message': $error ? $error : $count($found) & ' device(s), ' & $collected,
+      'last_run': $now()
+    });
+    {'source': $s.url, 'devices': $count($found), 'error': $error}
+  )
+)

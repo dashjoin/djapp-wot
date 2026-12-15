@@ -1,0 +1,9 @@
+{
+    "ID": "sim-things",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Thing Descriptions of the simulated energy sensors (App API GET /rest/app/sim/things)",
+    "roles": [
+        "device"
+    ]
+}

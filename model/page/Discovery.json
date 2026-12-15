@@ -1,0 +1,113 @@
+{
+    "ID": "Discovery",
+    "layout": {
+        "widget": "page",
+        "frame": {
+            "title": "Discovery"
+        },
+        "children": [
+            {
+                "widget": "markdown",
+                "markdown-pointer": "markdown.md"
+            },
+            {
+                "widget": "button",
+                "title": "Add a discovery URL",
+                "text": "Add and discover",
+                "icon": "add",
+                "roles": [
+                    "admin"
+                ],
+                "class": "lg:col-span-8",
+                "schema": {
+                    "type": "object",
+                    "required": [
+                        "url"
+                    ],
+                    "properties": {
+                        "url": {
+                            "type": "string",
+                            "title": "URL",
+                            "format": "uri",
+                            "class": "col-span-12",
+                            "description": "A Thing Description, a list of them, or a host / Thing Description Directory"
+                        },
+                        "title": {
+                            "type": "string",
+                            "title": "Name",
+                            "class": "col-span-12"
+                        }
+                    }
+                },
+                "onClick": "( $create('wot', 'source', {'url': form.url, 'title': form.title ? form.title : form.url}); $id := $all('wot', 'source')[url = $$.form.url].id; $r := $call('discover', $id); $refresh(); $r.error ? $r.error : $r.devices & ' device(s) found' )"
+            },
+            {
+                "widget": "button",
+                "title": "Discover again",
+                "text": "Discover all",
+                "icon": "travel_explore",
+                "roles": [
+                    "admin"
+                ],
+                "class": "lg:col-span-4",
+                "onClick": "( $r := $call('discover'); $refresh(); $sum($r.devices) & ' device(s) found' )"
+            },
+            {
+                "widget": "table",
+                "title": "Discovery URLs",
+                "expression": "$all('wot', 'source')^(id).{'url': url, 'name': title, 'status': status, 'message': message, 'last run': last_run}",
+                "schema": {
+                    "items": {
+                        "properties": {
+                            "url": {
+                                "format": "uri"
+                            },
+                            "last run": {
+                                "format": "date-time"
+                            }
+                        }
+                    }
+                },
+                "actions": {
+                    "Discover": "( selected.$call('discover', $all('wot', 'source')[url = $$.url].id); $refresh(); 'done' )",
+                    "Delete": "( selected.$delete('wot', 'source', $all('wot', 'source')[url = $$.url].id); $refresh(); 'deleted' )"
+                },
+                "columns": [
+                    "name",
+                    "url",
+                    "status",
+                    "message",
+                    "last run"
+                ],
+                "roles": [
+                    "admin"
+                ]
+            },
+            {
+                "widget": "table",
+                "title": "Discovery URLs",
+                "expression": "$all('wot', 'source')^(id).{'url': url, 'name': title, 'status': status, 'message': message, 'last run': last_run}",
+                "schema": {
+                    "items": {
+                        "properties": {
+                            "url": {
+                                "format": "uri"
+                            },
+                            "last run": {
+                                "format": "date-time"
+                            }
+                        }
+                    }
+                },
+                "columns": [
+                    "name",
+                    "url",
+                    "status",
+                    "message",
+                    "last run"
+                ],
+                "if": "$not('admin' in $djRoles())"
+            }
+        ]
+    }
+}

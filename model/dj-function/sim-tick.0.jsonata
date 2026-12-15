@@ -1,0 +1,10 @@
+/* The firmware of the simulated energy sensors: adds the energy of the last 15 minutes to each meter */
+(
+  $model := $use('sim-model') ~> $eval;
+  $t := $toMillis($now());
+  $all('wot', 'simulator').(
+    $s := $;
+    $update('wot', 'simulator', $s.id, {'meter_wh': ($s.meter_wh ? $s.meter_wh : 0) + $model($s, $t).power_w * 0.25, 'updated': $now()})
+  );
+  'ok'
+)

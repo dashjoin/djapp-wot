@@ -1,0 +1,10 @@
+{
+    "ID": "sim-tick",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "The firmware of the simulated energy sensors: adds the energy of the last 15 minutes to each meter",
+    "roles": [
+        "scheduler"
+    ],
+    "every": "15m"
+}

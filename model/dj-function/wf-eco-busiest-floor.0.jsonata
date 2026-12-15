@@ -1,0 +1,22 @@
+/* Eco mode for the busiest floor: finds the floor with the highest load and switches on eco mode for all its sensors */
+(
+  $devices := $query('wot', 'energy-now');
+  $eco := function($device) { $all('wot', 'property')[thing = $device and writable = true and type = 'boolean' and $contains($lowercase(name), 'eco')][0] };
+  $switch := function($list, $on) {(
+    $done := $list.(
+      $d := $;
+      $p := $eco($d.device);
+      $p ? ($call('device', {'op': 'write', 'id': $p.id, 'input': $on}); $d.label)
+    );
+    $count($done) ? $call('collect', {'things': $list[label in $done].device});
+    $done
+  )};
+  $floors := $devices[$exists(power_w)]{floor: $sum(power_w)};
+  $top := $keys($floors)[$lookup($floors, $) = $max($floors.*)][0];
+  $done := $switch($devices[floor = $top], true);
+  {
+    'load per floor (W)': $floors,
+    'busiest floor': $top,
+    'eco mode switched on': $done
+  }
+)

@@ -1,0 +1,15 @@
+/*
+  Synchronize the calculators: Brings all three HTTP calculators to the highest of their results by adding the difference on each.
+  Why: The calculators only offer add and subtract, no setter. Reading all results and adding the difference turns three independent devices into one consistent value.
+*/
+(
+  $dev := function($op, $id, $input, $vars) { $call('device', {'op': $op, 'id': $id, 'input': $input, 'vars': $vars}) };
+  $adv := 'https://plugfest.thingweb.io/http-advanced-coffee-machine#';
+  $simple := 'https://plugfest.thingweb.io/smart-home-simple-coffee-machine#';
+  $counter := 'https://plugfest.thingweb.io/counter#';
+  $calcs := ['https://plugfest.thingweb.io/http-express-calculator-simple', 'https://plugfest.thingweb.io/http-express-calculator-content-negotiation', 'https://plugfest.thingweb.io/http-flask-calculator'];
+  $results := $calcs.{'calc': $, 'result': $dev('read', $ & '#result')};
+  $target := $max($results.result);
+  $results[result < $target].$dev('invoke', calc & '#add', $target - result);
+  {'target': $target, 'results': $calcs.$dev('read', $ & '#result')}
+)

@@ -1,0 +1,9 @@
+{
+    "ID": "wf-resource-report",
+    "djClassName": "org.dashjoin.function.Invoke",
+    "expression-pointer": "0.jsonata",
+    "comment": "Resource report for both coffee machines: Reads the resources of both coffee machines, shows each level in percent, and lists what needs refilling.",
+    "roles": [
+        "authenticated"
+    ]
+}

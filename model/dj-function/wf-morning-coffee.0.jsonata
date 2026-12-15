@@ -1,0 +1,12 @@
+/*
+  Schedule morning coffee: Schedules a medium latte every day at 07:00 on the advanced coffee machine.
+  Why: The machine has its own scheduler (setSchedule). Using it keeps the drink on time even when this app is offline.
+*/
+(
+  $dev := function($op, $id, $input, $vars) { $call('device', {'op': $op, 'id': $id, 'input': $input, 'vars': $vars}) };
+  $adv := 'https://plugfest.thingweb.io/http-advanced-coffee-machine#';
+  $simple := 'https://plugfest.thingweb.io/smart-home-simple-coffee-machine#';
+  $counter := 'https://plugfest.thingweb.io/counter#';
+  $dev('invoke', $adv & 'setSchedule', {'drinkId': 'latte', 'size': 'm', 'quantity': 1, 'time': '07:00', 'mode': 'everyday'});
+  {'schedules': $dev('read', $adv & 'schedules')}
+)

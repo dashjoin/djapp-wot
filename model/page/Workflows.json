@@ -1,0 +1,58 @@
+{
+    "ID": "Workflows",
+    "layout": {
+        "widget": "page",
+        "frame": {
+            "title": "Workflows"
+        },
+        "children": [
+            {
+                "widget": "markdown",
+                "markdown-pointer": "markdown.md"
+            },
+            {
+                "widget": "display",
+                "title": "Last result",
+                "card": true,
+                "if": "$exists(variable.workflowResult)",
+                "display": "variable.workflowResult"
+            },
+            {
+                "widget": "container",
+                "foreach": "( $list := $use('wot-workflows') ~> $eval; $list() )",
+                "itemsClass": "grid grid-cols-1 gap-4 lg:grid-cols-2",
+                "children": [
+                    {
+                        "widget": "container",
+                        "card": true,
+                        "title": "${value.title}",
+                        "children": [
+                            {
+                                "widget": "display",
+                                "display": "{'what': value.what, 'why': value.why}",
+                                "schema": {
+                                    "properties": {
+                                        "what": {
+                                            "icon": "play_circle",
+                                            "title": "What it does"
+                                        },
+                                        "why": {
+                                            "icon": "lightbulb",
+                                            "title": "Why"
+                                        }
+                                    }
+                                }
+                            },
+                            {
+                                "widget": "button",
+                                "text": "Run",
+                                "icon": "play_arrow",
+                                "onClick": "( $r := $call(value.ID); $setVariable('workflowResult', {'workflow': value.title, 'result': $r}); value.title & ' done' )"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

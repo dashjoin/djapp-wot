@@ -1,0 +1,13 @@
+/*
+  Refill the simple coffee machine: Reads the resources of the simple coffee machine and refills every resource below 100.
+  Why: The simple machine reports water, beans and milk and offers a refill action for exactly these. Refilling only what runs low saves a trip.
+*/
+(
+  $dev := function($op, $id, $input, $vars) { $call('device', {'op': $op, 'id': $id, 'input': $input, 'vars': $vars}) };
+  $adv := 'https://plugfest.thingweb.io/http-advanced-coffee-machine#';
+  $simple := 'https://plugfest.thingweb.io/smart-home-simple-coffee-machine#';
+  $counter := 'https://plugfest.thingweb.io/counter#';
+  $r := $dev('read', $simple & 'resources');
+  $low := $keys($r)[$lookup($r, $) < 100];
+  $count($low) ? ($dev('invoke', $simple & 'refill', $low); {'refilled': $low, 'now': $dev('read', $simple & 'resources')}) : {'refilled': 'nothing, all resources are at 100 or more', 'now': $r}
+)
