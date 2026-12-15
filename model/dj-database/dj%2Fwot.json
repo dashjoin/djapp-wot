@@ -14,19 +14,25 @@
             "dj-label": "${name}",
             "instanceLayout": {
                 "widget": "page",
+                "frame": {
+                    "title": "${value.name}"
+                },
                 "children": [
                     {
+                        "widget": "edit",
                         "title": "Edit Record",
-                        "widget": "edit"
+                        "class": "md:col-span-8"
                     },
                     {
-                        "title": "Related Records",
-                        "widget": "links"
-                    },
-                    {
-                        "title": "Property Value",
                         "widget": "display",
+                        "title": "Property Value",
+                        "card": true,
+                        "class": "md:col-span-4",
                         "display-pointer": "0.jsonata"
+                    },
+                    {
+                        "widget": "links",
+                        "title": "Related Records"
                     }
                 ]
             }
@@ -35,46 +41,59 @@
             "dj-label": "${title}",
             "instanceLayout": {
                 "widget": "page",
+                "frame": {
+                    "title": "${value.title}"
+                },
                 "children": [
                     {
-                        "title": "Thing",
-                        "icons": {
-                            "title": "title",
-                            "description": "description",
-                            "href": "link"
-                        },
                         "widget": "display",
-                        "display-pointer": "1.jsonata"
+                        "title": "Thing",
+                        "card": true,
+                        "display-pointer": "1.jsonata",
+                        "schema": {
+                            "properties": {
+                                "title": {
+                                    "icon": "title"
+                                },
+                                "description": {
+                                    "icon": "description"
+                                },
+                                "td": {
+                                    "icon": "link",
+                                    "format": "uri",
+                                    "title": "Thing Description"
+                                }
+                            }
+                        }
                     },
                     {
-                        "foreach": "$traverse('wot', 'thing', value.id, 'dj/wot/property/thing')",
-                        "layout": "horizontal",
-                        "title": "Properties",
                         "widget": "container",
+                        "title": "Properties",
+                        "card": true,
+                        "redrawInterval": 10,
+                        "foreach": "$traverse('wot', 'thing', value.id, 'dj/wot/property/thing')",
+                        "itemsClass": "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
                         "children": [
                             {
+                                "widget": "display",
                                 "title": "${value.name}",
-                                "widget": "card",
-                                "children": [
-                                    {
-                                        "widget": "display",
-                                        "display-pointer": "2.jsonata"
-                                    }
-                                ]
+                                "card": true,
+                                "display-pointer": "2.jsonata"
                             }
                         ]
                     },
                     {
-                        "foreach": "$traverse('wot', 'thing', value.id, 'dj/wot/action/thing')",
-                        "layout": "horizontal",
-                        "title": "Actions",
                         "widget": "container",
+                        "title": "Actions",
+                        "foreach": "$traverse('wot', 'thing', value.id, 'dj/wot/action/thing')",
+                        "itemsClass": "grid grid-cols-1 gap-4 lg:grid-cols-2",
                         "children": [
                             {
-                                "schemaExpression": "value.vars ? {\n  \"properties\": value.vars\n} : value.input",
-                                "title": "${value.name}",
                                 "widget": "button",
-                                "print-pointer": "3.jsonata"
+                                "title": "${value.name}",
+                                "text": "Run",
+                                "onClick-pointer": "3.jsonata",
+                                "schemaExpression": "value.vars ? {\n  \"properties\": value.vars\n} : value.input"
                             }
                         ]
                     }

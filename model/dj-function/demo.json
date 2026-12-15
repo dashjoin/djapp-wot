@@ -2,7 +2,6 @@
     "djClassName": "com.dashjoin.function.ETL",
     "ID": "demo",
     "expressions": {
-        "foreach": "",
         "expression": "$openJson(\"file:upload/demo.json\")"
     },
     "mappings": {
@@ -20,7 +19,7 @@
     "workerThreads": null,
     "oldData": "Delete All",
     "database": "wot",
-    "start": "2024-11-05T14:36:27.867+00:00",
+    "start": "2026-12-15T15:26:55.821+00:00",
     "status": "success",
-    "end": "2024-11-05T14:36:28.917+00:00"
+    "end": "2026-12-15T15:26:55.879+00:00"
 }

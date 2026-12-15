@@ -2,7 +2,6 @@
     "djClassName": "com.dashjoin.function.ETL",
     "ID": "thing",
     "expressions": {
-        "foreach": "",
         "expression-pointer": "0.jsonata"
     },
     "database": "wot",
@@ -19,8 +18,8 @@
             "rowFilter": null
         }
     },
-    "start": "2024-10-10T09:55:23.731+00:00",
+    "start": "2026-12-15T15:26:55.021+00:00",
     "status": "success",
-    "end": "2024-10-10T09:55:24.092+00:00",
-    "comment": "Load TD"
+    "comment": "Load TD",
+    "end": "2026-12-15T15:26:55.402+00:00"
 }

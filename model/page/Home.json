@@ -2,43 +2,65 @@
     "ID": "Home",
     "layout": {
         "widget": "page",
+        "frame": {
+            "title": "Web of Things"
+        },
         "children": [
             {
-                "markdown-pointer": "markdown.md",
-                "widget": "markdown"
+                "widget": "markdown",
+                "markdown-pointer": "markdown.md"
             },
             {
-                "icon": "coffee",
-                "text": "Manage Thing based on JSON Schema Forms",
-                "href": "/wot/thing/urn:uuid:77a8f804-42cb-42e4-abed-04a9ac04cd11",
-                "widget": "text"
-            },
-            {
-                "icon": "mic_noise_cancel_high",
-                "text": "Brew Coffee via Voice Command",
-                "href": "/page/AI",
-                "widget": "text"
-            },
-            {
-                "icon": "bar_chart",
-                "text": "Energy Consumption per Floor",
-                "href": "/page/Energy",
-                "widget": "text"
-            },
-            {
-                "columns": [
+                "widget": "container",
+                "card": true,
+                "class": "md:col-span-4",
+                "title": "Generic Thing UI",
+                "children": [
                     {
-                        "name": "id"
-                    },
-                    {
-                        "name": "description"
+                        "widget": "display",
+                        "display": "$all('wot', 'thing')[title = 'http-advanced-coffee-machine'][0].{'href': '/resource/wot/thing/' & $encodeUrlComponent(id), 'label': 'Manage the coffee machine based on JSON Schema forms'}"
                     }
-                ],
-                "filter": [],
+                ]
+            },
+            {
+                "widget": "container",
+                "card": true,
+                "class": "md:col-span-4",
+                "title": "Voice Control",
+                "children": [
+                    {
+                        "widget": "text",
+                        "icon": "mic",
+                        "text": "Brew coffee via voice command",
+                        "href": "/page/AI"
+                    }
+                ]
+            },
+            {
+                "widget": "container",
+                "card": true,
+                "class": "md:col-span-4",
+                "title": "Energy Analytics",
+                "children": [
+                    {
+                        "widget": "text",
+                        "icon": "bar_chart",
+                        "text": "Energy consumption per floor",
+                        "href": "/page/Energy"
+                    }
+                ]
+            },
+            {
+                "widget": "table",
+                "title": "Managed Things",
                 "database": "wot",
                 "table": "thing",
-                "title": "Managed Things",
-                "widget": "analytics"
+                "mode": "auto",
+                "columns": [
+                    "id",
+                    "title",
+                    "description"
+                ]
             }
         ]
     }

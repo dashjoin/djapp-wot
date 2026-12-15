@@ -2,8 +2,18 @@
     "ID": "Energy",
     "layout": {
         "widget": "page",
+        "frame": {
+            "title": "Energy"
+        },
         "children": [
             {
+                "widget": "analytics",
+                "card": true,
+                "class": "xl:col-span-6",
+                "title": "Number of Energy Readings in Given Range & per Floor",
+                "database": "wot",
+                "query": "energy",
+                "table": "saref:Sensor",
                 "columns": [
                     {
                         "name": "status",
@@ -20,14 +30,17 @@
                         "operator": "BETWEEN",
                         "input": "slider"
                     }
-                ],
+                ]
+            },
+            {
+                "widget": "analytics",
+                "card": true,
+                "class": "xl:col-span-6",
+                "title": "Energy Consumption per Floor",
                 "database": "wot",
                 "query": "energy",
                 "table": "saref:Sensor",
-                "title": "Number of Energy Readings in Given Range & per Floor",
-                "widget": "analytics"
-            },
-            {
+                "chart": "bar",
                 "columns": [
                     {
                         "name": "floor",
@@ -38,15 +51,7 @@
                         "aggregation": "SUM"
                     }
                 ],
-                "filter": [
-
-                ],
-                "database": "wot",
-                "query": "energy",
-                "table": "saref:Sensor",
-                "title": "Energy Consumption per Floor",
-                "chart": "bar",
-                "widget": "analytics"
+                "filter": []
             }
         ]
     }

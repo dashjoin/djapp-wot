@@ -2,7 +2,6 @@
     "ID": "assets",
     "djClassName": "com.dashjoin.function.ETL",
     "expressions": {
-        "foreach": "",
         "expression": "$openCsv(\"file:upload/assets.csv\")"
     },
     "mappings": {
@@ -20,7 +19,7 @@
     "workerThreads": null,
     "oldData": "Delete All",
     "database": "wot",
-    "start": "2024-11-05T14:50:33.113+00:00",
+    "start": "2026-12-15T15:26:55.754+00:00",
     "status": "success",
-    "end": "2024-11-05T14:50:33.985+00:00"
+    "end": "2026-12-15T15:26:55.808+00:00"
 }

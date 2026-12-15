@@ -2,34 +2,40 @@
     "ID": "AI",
     "layout": {
         "widget": "page",
+        "frame": {
+            "title": "Voice Control"
+        },
         "children": [
             {
-                "text": "Brew",
-                "print-pointer": "print.jsonata",
                 "widget": "button",
+                "text": "Brew",
+                "icon": "coffee",
+                "onClick-pointer": "onClick.jsonata",
                 "schema": {
                     "type": "object",
                     "properties": {
                         "Command": {
-                            "options": "",
                             "widget": "voice",
-                            "style": {
-                                "width": "400px"
-                            },
-                            "title": "What kind of drink would you like?"
+                            "multiline": true,
+                            "title": "What kind of drink would you like?",
+                            "class": "col-span-12"
                         }
                     }
                 }
             },
             {
-                "display": "$curl(\"GET\", \"http://plugfest.thingweb.io/http-advanced-coffee-machine/properties/allAvailableResources\")",
-                "title": "Resources",
-                "widget": "display"
+                "widget": "display",
+                "title": "Available Resources",
+                "card": true,
+                "class": "md:col-span-6",
+                "display": "$curl(\"GET\", \"http://plugfest.thingweb.io/http-advanced-coffee-machine/properties/allAvailableResources\")"
             },
             {
-                "display": "variable.request",
-                "title": "Request",
-                "widget": "display"
+                "widget": "display",
+                "title": "Last Request",
+                "card": true,
+                "class": "md:col-span-6",
+                "display": "variable.request"
             }
         ]
     }
