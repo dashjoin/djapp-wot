@@ -5,9 +5,9 @@
 
 ## Introduction
 
-Internet of Things (IoT) describes applying internet technology to devices in homes, factories, or smart cities. Obviously, this space offers tremendous potential for applications like energy management, predictive maintenance, and many more. With IoT being such a wide field, many different vendors are active in it, offering their own platforms, protocols and specifications. The Web of Things (WoT) standards by the World Wide Web Consortium (W3C) aims at overcoming the interoperability challenge resulting from this diversity, where the core Thing Description (TD) specification allows describing protocol interfaces of any IoT device with any protocol.
+Internet of Things (IoT) describes applying internet technology to devices in homes, factories, or smart cities. Obviously, this space offers tremendous potential for applications like energy management, predictive maintenance, and many more. With IoT being such a wide field, many different vendors are active in it, offering their own platforms, protocols and specifications. The Web of Things (WoT) standards by the World Wide Web Consortium (W3C) aim at overcoming the interoperability challenge resulting from this diversity, where the core Thing Description (TD) specification allows describing protocol interfaces of any IoT device with any protocol.
 
-Consider this [sample TD](http://plugfest.thingweb.io/http-advanced-coffee-machine). It lists a [JSON-LD](https://json-ld.org/) context, device type, description, and security definitions.
+Consider this [sample TD](https://plugfest.thingweb.io/http-advanced-coffee-machine). It lists a [JSON-LD](https://json-ld.org/) context, device type, description, and security definitions.
 
 ```
  "@context": [
@@ -51,337 +51,331 @@ This is followed by properties, actions, and events. Properties describe the dev
 
 Actions describe device functionality that can be called from a client. Events are asynchronous calls from the device back to the client.
 
-Several [WoT SDKs and tools](https://www.w3.org/WoT/developers/) are already available. We are specifically interested in applications that make use of WoT’s generic nature. This means that rather than building a solution for one application area, we want the solution to be able to provide value on top of any WoT device. This concept was introduced by [Sciullo et al](https://arxiv.org/pdf/1910.04617), and it allows for any WoT device to be connected to a management system. The system displays the device properties and displays generic forms for conveniently invoking device actions. We build on their ideas and extend them, specifically by introducing security, semantic mappings, and the ability to leverage artificial intelligence to interact with arbitrary devices more easily.
+Several [WoT SDKs and tools](https://www.w3.org/WoT/developers/) are already available. We are specifically interested in applications that make use of WoT's generic nature. This means that rather than building a solution for one application area, we want the solution to be able to provide value on top of any WoT device. This concept was introduced by [Sciullo et al](https://arxiv.org/pdf/1910.04617), and it allows for any WoT device to be connected to a management system. The system displays the device properties and displays generic forms for conveniently invoking device actions. We build on their ideas and extend them, specifically by introducing data collection, semantic harmonization, background knowledge, and the ability to leverage artificial intelligence to interact with arbitrary devices more easily.
 
 ### Features
 
-In this paper we present WoT Manager. It is a generic platform for managing any WoT device. Specifically, it offers the following features:
+In this paper we present WoT Manager. It is a generic application that can be placed into any WoT environment. Specifically, it offers the following features:
 
-* **Discovery**: An important part of the WoT stack is the ability to [discover devices in a registry](https://www.w3.org/TR/wot-discovery/). Given credentials and addresses, WoT Manager can connect to several registries.
+* **Discovery**: An important part of the WoT stack is the ability to [discover devices](https://www.w3.org/TR/wot-discovery/). WoT Manager takes a list of discovery URLs. A URL may point to a single TD, to a list of TDs or TD URLs (e.g. the `/things` API of a Thing Description Directory), or to a host, where the well-known locations `/.well-known/wot` and `/things` are tried. Each URL can have its own login.
 
-* **Security**: Security is a crucial aspect of IoT applications, specifically when actions such as opening doors or machine valves are concerned. The [WoT architecture document](https://www.w3.org/TR/wot-architecture10/#security) references well-known web security protocols which WoT Manager supports.
+* **Data Collection and Visualization**: Every readable property is read once an hour and kept for 30 days. A dashboard shows all devices with their latest values, and each device page shows live values and charts over time, generated from the property's JSON Schema.
 
-* **Semantic Data Harmonization**: WoT makes heavy use of semantically annotated JSON-LD. An implicit benefit of this technology is the ability to "understand" data. This allows WoT Manager to map syntactically different but semantically similar data from devices onto a common information model.
+* **Generic Control**: Forms for invoking actions and writing properties are generated from the JSON Schemas in the TD, including URI variables and input validation.
 
-* **Visualization**: Once device data is aligned into a common model, it can be visualized accordingly. WoT Manager offers comprehensive charts fed from data received from heterogeneous devices.
+* **Semantic Data Harmonization**: WoT makes heavy use of semantically annotated JSON-LD. WoT Manager uses the semantic types (e.g. [SAREF](https://saref.etsi.org/)'s `saref:Power`) and the units given in the TDs to compare data from devices that report it differently, for instance power in W and kW.
 
-* **Incorporating Background Knowledge**: WoT Manager can be augmented with background information about the Things. This might be specification information gathered off the device's datasheet or information about the thing from an asset management system (e.g. the location of a thing on a factory shopfloor). This makes it possible to include this background knowledge in visualizations, for instance, showing the power consumption per building floor.
+* **Incorporating Background Knowledge**: Information beyond the live data, such as the operating temperature range found in a device's datasheet or the floor a device is installed on, is linked from the TD and combined with the device data. This makes it possible to show the power consumption per building floor or to check temperatures against the datasheet.
 
-* **Automation**: Besides visualization, a second benefit of a common information model is the ability to perform actions on different devices. Let's assume we would like to dim all lights to 50%, but the lights require this action to be triggered in a slightly different way. This can be achieved by mapping the semantic intention to the concrete call syntax, just like we do for incoming property data.
+* **Natural Language Commands**: Besides the forms, users can control any device by voice or text. A large language model (LLM) maps the command onto exactly one operation that a TD offers.
 
-* **Natural Language Commands**: WoT Manager offers traditional forms for triggering device actions. To make Things more usable, for instance in a smart home setting, WoT Manager also provides natural language commands.
-
-* **AI Planning**: Taking natural language commands a step further, WoT manager makes use of modern LLM's planning capabilities. A user can specify a goal in natural language. In turn, the system will figure out a way to accomplish this goal by invoking device actions.
+* **Automation**: Workflows combine calls to several devices into one step. They are suggested from what the discovered devices offer, for instance brewing on a second coffee machine when the first one runs low, or throttling the floor with the highest load.
 
 ## Architecture
 
-![image](https://github.com/user-attachments/assets/90a9cfd5-38cd-41b4-b772-97c2132bc655)
+```mermaid
+flowchart LR
+  user([Users: browser, voice]) --> ui
+  subgraph platform [Dashjoin platform]
+    ui[UI: dashboards, device pages, forms]
+    api[REST API]
+    logic[JSONata functions: discover, collect, device, command, workflows]
+    sim[Simulated devices: App API /rest/app/sim]
+    cred[(Credentials)]
+    rbac[Roles]
+  end
+  idm[OpenID IDM] --> rbac
+  ui --> logic
+  api --> logic
+  logic --> db[(PostgreSQL: TDs, readings, background knowledge)]
+  logic --> cred
+  logic -- HTTP --> devices[WoT devices, e.g. Eclipse Thingweb test things]
+  logic -- HTTP --> sim
+  logic --> llm[LLM]
+  sched[Scheduler: hourly] --> logic
+```
 
-This figure describes the WoT Manager architecture. We see the following components:
+The figure shows the WoT Manager architecture. We see the following components:
 
-* The core application is built using the [Dashjoin Low Code platform](https://github.com/dashjoin/platform). The main motivation for this approach is the ability to quickly customize the generic management features with more specialized domain specific features. The platform consists of a horizontally scalable set of application servers and a shared config database that holds the application itself. Technically, this is a clone of the [WoT Manager GIT repository](https://github.com/dashjoin/djapp-wot).
-* OpenID capable IDM: The Identity Management (IDM) is used to authenticate users accessing the WoT Manager. Any OpenID capable IDM can be used. The platform maps claims associated to the user in the IDM to platform roles, which in turn grant the user access to devices and device actions.
-* On top of the platform are the user interface as well as a REST API allowing 3rd party integrations.
-* The TDs are stored in a PostgreSQL database. Note that the platform also supports RDF stores that would enable SPARQL queries over the device descriptions.
-* The platform uses an LLM for the natural language and planning use cases. The LLM tool integration is done using the Python SDK available in Dashjoin Studio.
-* The device connectivity uses RESTful APIs. We leverage APIs bridges to make other protocols like MQTT or COAP available via HTTP.
-* The [RBAC](https://dashjoin.github.io/platform/latest/security/#access-control) and [credential manager](https://dashjoin.github.io/platform/latest/developer-reference/#credentials) are part of the platform.
-* The mapping component sits between the platform and the device APIs
+* The application is built using the [Dashjoin Low Code platform](https://github.com/dashjoin/platform). The main motivation for this approach is the ability to quickly customize the generic management features with more specialized domain specific features. The application itself is a set of configuration files kept in the [WoT Manager GIT repository](https://github.com/dashjoin/djapp-wot): database settings, queries, JSONata functions, and pages. A production instance pulls the repository.
+* Users authenticate via any OpenID capable identity management (IDM) or local users. The platform maps the user's claims to roles, which grant access to data, functions and pages.
+* The UI and a REST API sit on top of the platform. The API also serves custom endpoints described by an OpenAPI specification, which we use to let the platform act as a device itself (see below).
+* The TDs, the collected readings and the background knowledge are stored in a PostgreSQL database.
+* The application logic is written in JSONata. A scheduler runs the data collection every hour.
+* Devices are reached via HTTP. Logins for devices are kept in the platform's [credential manager](https://dashjoin.github.io/platform/latest/developer-reference/#credentials), so they never reach the browser.
+* An LLM maps natural language commands onto device operations.
 
 ## Implementation
 
-In this section, we describe the implementation of the features using the architecture presented above. The platform uses [JSONata](https://jsonata.org/) to express application logic in a concise way. JSONata is a functional query and transformation language for JSON data. The platform extends JSONata with a number of [custom functions](https://dashjoin.github.io/platform/latest/developer-reference/#dashjoin-expression-reference) for accessing databases, REST services, and many other features.
+In this section, we describe the implementation of the features using the architecture presented above. The platform uses [JSONata](https://jsonata.org/) to express application logic in a concise way. JSONata is a functional query and transformation language for JSON data. The platform extends JSONata with a number of [custom functions](https://dashjoin.github.io/platform/latest/developer-reference/#dashjoin-expression-reference) for accessing databases, REST services, and many other features. Reusable functions are kept in a library with unit tests and loaded via `$use`.
 
 ### Data Model
 
-The first step is to represent the TDs in the PostgreSQL database. We are using the following schema for that:
+The first step is to represent the TDs in the PostgreSQL database. We are using the following schema:
 
-![image](https://github.com/user-attachments/assets/9a56672f-f2c4-4cde-9e00-22d1bf6f74c0)
-
-The TDs are stored in the table **thing** along with the child tables **property**, **event** and **action**. These four tables hold the information loaded from the registries. In addition, the **thing** table has the columns **credentials** and **role**, which define how devices are being accessed and how users are authorized for devices. The table registry is used to store the addresses of the registries. The table **saref:LightSwitch** represents tables that are created for any [WoT semantic annotation](https://www.w3.org/TR/wot-thing-description/#semantic-annotations). These tables are used to drive dashboards over multiple devices of the same type.
-
-### Security and Access Control
-
-When managing multiple devices, there are two principal approaches:
-
-* Impersonation: WoT Manager leverages an identity management system (IDM) in conjunction with role-based access control (RBAC) to authenticate and authorize a user on a device. The actual call is being made using the device credentials. These are stored in the WoT Manager and are not known to the users
-* Direct use: User knows secrets to access a device. WoT Manager does not manage any secrets and only passes calls along
-
-We choose the impersonation approach. An administrator setting up the system will discover and configure the devices. In practice, this could be a shop floor manager in a factory or an electrician configuring a smart home. End users simply authenticate via OpenID. The authorization for individual devices is managed via the platform RBAC as described below.
-
-The platform can securely store [credentials](https://dashjoin.github.io/platform/latest/developer-reference/#credentials). The WoT specification allows defining security descriptions for the thing or for individual actions, properties, and events. The system currently supports security only on the Thing level. This is achieved by defining credential sets and referencing them by id from the thing table. Any call performed from WoT Manager can be authenticated by reading the credential name and attaching this name to the curl HTTP header (the platform in turn looks up the secret from the credential store):
-
+```mermaid
+erDiagram
+  source ||--o{ thing : "discovers"
+  thing ||--o{ property : has
+  thing ||--o{ action : has
+  thing ||--o{ event : has
+  property ||--o{ reading : "collected as"
+  thing }o--o| datasheet : "describedby link"
+  source {
+    text url "discovery URL"
+    text credentials "login name"
+    text status
+  }
+  thing {
+    text url PK
+    text title
+    text device_type
+    jsonb td
+    text credentials
+  }
+  property {
+    text id PK
+    text name
+    jsonb schema
+    text unit
+    text semantic_type
+    text read_href
+    text write_href
+  }
+  action {
+    text id PK
+    jsonb input
+    jsonb uri_variables
+    text href
+    text method
+  }
+  event {
+    text id PK
+    jsonb data
+    text href
+  }
+  reading {
+    bigint id PK
+    timestamptz time
+    text value
+    float number
+    text error
+  }
+  datasheet {
+    text url PK
+    text name
+    float min_temp
+    float max_temp
+  }
 ```
-$credential = $read("wot", "thing", id).credential;
-$curl(..., $credential ? {"Authorization": $credential} : {});
-```
 
-### Role Based Access Control
-
-Since WoT Manager impersonates the users when communicating with the devices, we need to make sure that access control is enforced in the system. This is realized by associating device credentials with a system role. This means that only users in that role are allowed to use the credentials. The system also restricts user access to Things they are not allowed to access by introducing a role column on the things table. When querying the things table, the system only returns those rows where the role column has a role the current user is in.
+The table **source** holds the discovery URLs. The TDs are stored in the table **thing**, keyed by the URL they were found at, along with the child tables **property**, **action** and **event**. Each row keeps the parts of the TD needed to call the device, i.e. the resolved form link and HTTP method, the JSON Schemas and URI variables, as well as the semantic type and unit. The complete TD is kept in the column **td**. The table **reading** holds the collected values, and **datasheet** holds background knowledge about device models.
 
 ### Discovery
 
-When setting up Wot Manager, the various registries can be entered in the corresponding table. Technically, a registry provides a list of TDs. Note that some Things also publish their own TD. We treat these devices as device plus a mini registry. Loading all TDs from the registry can be done using the following code:
+Given a discovery URL, the app fetches the document and decides what it found: a TD, a list of TDs, or a list of TD URLs. If it is none of these, the well-known locations on the host are tried:
 
 ```
-/* load all registries and iterate over them */
-$all("wot", "registry").
-  /* make a curl request to get the TDs (optionally consider required authorization) */
-  $curl("GET", href, {}, credential ? {"Authorization": credential} : {})
+$direct := $tdsAt($url, 0, $s.credentials);
+$count($direct) ? $direct : (
+  $host := $replace($url, /^([a-zA-Z]+:\/\/[^\/]*).*$/, '$1');
+  $wk := $tdsAt($host & '/.well-known/wot', 0, $s.credentials);
+  $count($wk) ? $wk : $tdsAt($host & '/things', 0, $s.credentials)
+)
 ```
 
-The resulting list of TDs can then be mapped into the DB schema using mapping expression like the following one:
+Each TD is then mapped onto the tables. For each property and action, the form to use is selected by its operation type, preferring HTTP and JSON. The link is resolved against the TD's `base`, and the HTTP method is taken from `htv:methodName`, with the defaults from the TD specification:
 
 ```
-{
+function($forms, $op, $method, $base) {(
+  $candidates := $forms[
+    ($not($exists(op)) or $op in op) and
+    ($not($exists(contentType)) or $contains(contentType, 'json'))
+  ].(
+    $href := $resolve($base, href);
     {
-      "thing": $id,
-      "name": $k,
-      "description": $v.description,
-      /* currently limited to HTTP. If only other protocols are offered, replace the href with that of the API gateway */
-      "href": $replace(forms[$."contentType" = "application/json"].href[$contains($, "http")], /\{.*\}/, ""),
-      "vars": $vars ? $vars : uriVariables,
-      "input": input,
-      "output": output
+      'href': $href,
+      'method': $exists($.'htv:methodName') ? $.'htv:methodName' : $method,
+      'protocol': $lowercase($substringBefore($href, ':'))
     }
-  }
+  );
+  $http := $candidates[protocol in ['http', 'https']];
+  $count($http) ? $http[0] : $candidates[0]
+)}
 ```
 
-This expression collects the action's JSON Schema from either the uriVariables or the "input" fields. Note that the platform offers a [streaming mode](https://dashjoin.github.io/platform/latest/developer-reference/#etl) to support importing large sets of TDs.
+Devices that only offer CoAP or MQTT forms are listed, but marked as not supported, since the platform reaches devices via HTTP. Devices that disappear from a source are removed, and a first set of values is collected right after discovery.
+
+### Calling Devices and Security
+
+All device calls go through one server-side function. It reads the form information from the database, expands URI templates such as `{?step}`, and attaches the device login:
+
+```
+function($p, $vars) {(
+  $cred := $read('wot', 'thing', $p.thing).credentials;
+  $headers := $merge([{'Accept': 'application/json'}, $cred ? {'Authorization': $cred} : {}]);
+  $curl($p.read_method ? $p.read_method : 'GET', $expand($p.read_href, $vars), null, $headers)
+)}
+```
+
+When managing multiple devices, there are two principal approaches:
+
+* Impersonation: users authenticate with WoT Manager, and the actual call to the device is made using device credentials that are stored in WoT Manager and are not known to the users
+* Direct use: users know the secrets to access a device. WoT Manager does not manage any secrets and only passes calls along
+
+We choose the impersonation approach. An administrator sets up the discovery URLs and their logins. In practice, this could be a shop floor manager in a factory or an electrician configuring a smart home. The login is stored once in the platform's [credential manager](https://dashjoin.github.io/platform/latest/developer-reference/#credentials) and referenced by name from the source and thing tables. The `Authorization` header above only carries this name; the platform replaces it with the secret when making the call. Since the call is made on the server, the secret never reaches the browser.
+
+Access is controlled via roles: administrators manage discovery, while every logged in user can see the data, control devices, and run workflows. Since the devices are called on the users' behalf, finer grained rules, such as restricting a device to a role, are enforced by the platform's role-based access control on the tables and functions, not by the devices.
 
 ### Generic Properties and Actions
 
-The user interface for displaying device properties makes use of the platform's display widget. It is placed in a container that shows a widget for every device property. The widget simply displays the result of the HTTP request to the device WoT API. The device `href` is obtained from the foreach loop variable "value" which in turn is read from the database by looking up all properties of the current thing. Finally, the authorization header is obtained via the mechanism described in the security section:
+The device page is a generic layout that is applied to every row of the thing table. It shows a widget for every property, which reads the current value through the device function. The properties are listed by a container whose `foreach` expression selects the properties of the current device.
 
-```
-(
-  $c := $read("wot", "thing", value.thing).credentials;
-  $curl("GET", value.href, {}, $c ? {"Authorization": $c} : {})
-)
-```
-
-<img width="809" alt="image" src="https://github.com/user-attachments/assets/a2471909-b1b0-4f09-be0e-a1a07f777968">
-
-The screenshot above shows a form that gathers data for performing an action. WoT Manager makes use of the JSON Schema descriptions found in the TDs. These can be fed directly into the platform's button widget, describing the form to display to the user. Note that the form tooltips and select values are taken directly from the JSON Schema property descriptions and type enums respectively. The form also automatically performs any input validation defined in the schema. In this example, some inputs are required to be present. The definition of the button widget is as follows:
+For actions, WoT Manager makes use of the JSON Schema descriptions found in the TDs. These can be fed directly into the platform's button widget, describing the form to display to the user. The form tooltips and select values are taken directly from the JSON Schema property descriptions and enums. The form also automatically performs any input validation defined in the schema. URI variables are merged into the same form:
 
 ```
 {
-  "print": "($curl('POST', value.href & $call('template', form), form); $refresh();)",
-  "schemaExpression": "value.vars ? {'properties': value.vars} : value.input",
+  "widget": "button",
   "title": "${value.name}",
-  "widget": "button"
+  "text": "Run",
+  "schemaExpression": "(
+    $in := $type(value.input) = 'object' ? value.input;
+    $fields := $exists($in.properties) ? $in.properties : $exists($in) ? {'input': $in} : {};
+    {'type': 'object', 'properties': $merge([$fields, value.uri_variables]), 'required': $in.required}
+  )",
+  "onClick": "(
+    $names := $keys(value.uri_variables);
+    $vars := $sift(form, function($v, $k) { $k in $names });
+    $input := $exists(value.input.properties) ? $sift(form, function($v, $k) { $not($k in $names) }) : form.input;
+    $call('device', {'op': 'invoke', 'id': value.id, 'input': $input, 'vars': $vars});
+    $refresh()
+  )"
 }
 ```
 
-The field "schemaExpression" specifies a JSONata expression to compute the JSON Schema for the form. The field "print" specifies the action to perform when the button is pressed. We perform two commands. First, the action is performed. The call to the template subroutine helps to handle cases where the inputs are provided as URI variables. The call to "refresh" triggers the UI to redraw itself, getting potentially updated device values in the process, e.g. the water level being lower after a beverage was brewed.
+The field `schemaExpression` computes the JSON Schema for the form. The field `onClick` performs the action when the button is pressed. It splits the form into the action input and the URI variables, calls the device and refreshes the page, getting potentially updated device values in the process, e.g. the water level being lower after a beverage was brewed. Writable properties get the same kind of form, generated from the property's schema.
+
+### Data Collection and Visualization
+
+A scheduled function reads every supported property once an hour and stores the result in the reading table. Values are kept as JSON text, and numbers are also stored in a numeric column for charts and aggregations. A property that cannot be read is stored with its error, so failing devices become visible. Readings older than 30 days are deleted.
+
+The device page draws a chart for every property whose readings are numeric, boolean, or objects with numeric fields. In the latter case, each field becomes a line of its own, e.g. the water, milk and coffee bean levels of a coffee machine.
 
 ### Semantic Data Harmonization
 
-WoT uses semantic annotations to describe Things by associating them with a concept via the **@type** field. Consider the following annotation:
+WoT uses semantic annotations to describe Things and their properties by associating them with a concept via the **@type** field. Consider these annotations of an energy meter:
 
 ```
-    "@context": [
-        "https://www.w3.org/2022/wot/td/v1.1",
-        { "saref": "https://w3id.org/saref#" }
-    ],
-    "title": "MyLampThing",
-    "@type": "saref:LightSwitch",
-```
-
-It states that the thing is a light switch as standardized by the [Smart Applications REFerence Ontology](https://saref.etsi.org/) (SAREF). Having this annotation allows us to group Things into homogeneous categories and visualize an entire category on a dashboard rather than just a single thing. For instance, we might want to compute the percentage of lights being turned on in a building.
-
-Since these kinds of dashboards are naturally driven by database queries, we materialize the thing properties in a set of tables, one table for each **@type** we encounter:
-
-```
-(
-  /* only query data that is accessible w/o credentials to avoid having to secure the data and dashboards */
-  $things := $all("wot", "thing")[credentials = null].
-  ( 
-    /* for each thing, get its properties */
-    $id := id;
-    $ ~> | $ | {"x": $all("wot", "property")[thing = $id].{ "id": $id, name : $curl("GET", href) }} |
-  ){
-    /* group by type */
-    `type`: x
-  }
-)
-```
-
-We can use the platform's [Analytics Widget](https://dashjoin.github.io/platform/latest/developer-reference/#analytics) to easily display tables over this data and to expose filters (e.g. only show Things on a certain floor).
-
-<img width="960" alt="image" src="https://github.com/user-attachments/assets/22f6989c-3958-492c-8660-d37067ee94af">
-
-So far so good. But in the real world, Things of the same type might return data in a slightly different format or use a different property name. Consider the following example of three Things reporting the current power consumption as:
-
-```
-{
-  "watt": 42
-}
-
-{
-  "power": {
-    "amount": 0.042,
-    "unit": "kW"
-  }
-}
-
-{
-  "power": {
-    "amount": 42,
-    "unit": "W"
-  }
+"@context": [
+  "https://www.w3.org/2022/wot/td/v1.1",
+  { "saref": "https://w3id.org/saref#", "schema": "https://schema.org/" }
+],
+"@type": "saref:Meter",
+"schema:floorLevel": "3",
+"properties": {
+  "activePower": { "@type": "saref:Power", "type": "number", "unit": "kW", ... },
+  "temperature": { "@type": "saref:Temperature", "type": "number", "unit": "K", ... }
 }
 ```
 
-In this scenario, we need a small piece of mapping code. Luckily, JSONata is perfect for this task:
+It states that the thing is a meter as standardized by the [Smart Applications REFerence Ontology](https://saref.etsi.org/) (SAREF), and that the property `activePower` is a power reading in kW. Another meter might call its property `power` and report in W. The property names differ, but the semantic types and units allow comparing the two. WoT Manager stores the type and unit of every property and converts when querying, e.g. to compute the load per floor:
 
 ```
-{
-    "watt": watt ? watt : power.amount * (power.unit = 'kW' ? 1000 : 1)
-}
+select date_trunc('hour', r.time) as hour, t.td->>'schema:floorLevel' as floor,
+  sum(r.number * case p.unit when 'kW' then 1000 when 'MW' then 1000000 else 1 end) as power_w
+from reading r
+  join property p on p.id = r.property
+  join thing t on t.url = r.thing
+where p.semantic_type = 'saref:Power'
+group by 1, 2
 ```
 
-This mapping is introduced in the loading procedure described in the beginning of this section. Note that we can add any other field mapping required for other devices in the expression above. If the field's value evaluates to undefined (i.e. neither the watt nor power fields are present in the input), the key is omitted altogether.
+The thing's type is also used to group devices. Since many TDs only declare the generic type `Thing`, WoT Manager falls back to recognizing common device kinds from the title (coffee machine, calculator, counter, ...). The dashboard offers a filter by device type, and the navigation groups the devices accordingly.
 
 ### Incorporating Background Knowledge
 
 There are some use cases that require additional information beyond the data we receive from WoT properties.
 
-The device is likely to report its serial number or a device type. However, additional information about the type might not be included. This is typically found in datasheets that contain general product information. Consider this datasheet of a Siemens [Smart Home Energy Monitor](https://cache.industry.siemens.com/dl/files/239/109973239/att_1293296/v1/SIE_DS_InhabEM.pdf). It specifies aspects like the minimum and maximum temperature the device can be operated under or that the Max Voltage Sensing is 264VAC L-N per channel. This background is typically provided by the device vendor.
+The device is likely to report its serial number or a device type. However, additional information about the type might not be included. This is typically found in datasheets that contain general product information. Consider this datasheet of a Siemens [Smart Home Energy Monitor](https://pdf.lowes.com/productdocuments/feead3af-da41-49fa-a986-ed3b406f65dc/66395900.pdf). It specifies aspects like the operating temperature range (-40 °C to 50 °C) or that the Max Voltage Sensing is 264VAC L-N per channel. This background is typically provided by the device vendor.
 
 Along the same lines, the device might not be aware of the exact location it is installed in or whom to contact in case of an alert. This data is specific to the installation and can be found in building plans, asset management systems or bill of material databases.
 
-WoT Manager allows us to join this data on a common identifier which typically is the WoT device ID. Our demonstrator links energy sensors to a table denoting the floor where the sensor is installed via the following query:
+The TD offers a natural place to connect this knowledge: links. Our energy meters link their datasheet with the relation type `describedby` and state their floor with `schema:floorLevel`:
 
 ```
-SELECT
-  "saref:Sensor"."id", "saref:Sensor"."status", floor, "datasheet"."minTemp", "datasheet"."maxTemp"
-FROM
-  "saref:Sensor", "assets", datasheet
-WHERE
-  id = assets."ID" AND datasheet."ID" = datasheet
-ORDER BY
-  floor
+"links": [{ "rel": "describedby", "href": "https://.../66395900.pdf", "type": "application/pdf" }]
 ```
 
-Based on this query, we can easily visualize tables and charts with different aggregations and filters.
+WoT Manager follows the link to a table that holds the facts taken from the datasheet, here the operating temperature range. This allows combining live data with background knowledge in a single query, for instance to list the sensors that run close to their datasheet limit. The device page shows the datasheet link and the operating range next to the live values.
 
-![image](https://github.com/user-attachments/assets/85074a89-d9be-4890-96a9-e7f6ec61b00d)
+### Devices Served by the Platform
+
+To demonstrate these features with devices that have semantic annotations, units, logins and datasheets, the platform also acts as a device. It serves nine simulated energy meters on three floors via its App API, which maps an OpenAPI specification onto JSONata functions:
+
+```
+paths:
+  /sim/things:
+    get:
+      operationId: "sim-things"
+  /sim/sensor/{id}/{property}:
+    get:
+      operationId: "sim-read"
+    put:
+      operationId: "sim-write"
+```
+
+The function `sim-things` generates a TD for each meter, and `sim-read` computes the current value from a load curve that follows office hours, with a server room on the top floor that regularly gets close to its datasheet temperature limit. The meters require basic authentication, report in two different unit systems (W and °C vs. kW and K), offer a writable eco mode and a reset action, and link their datasheets. WoT Manager discovers and uses them like any other device. This shows how little it takes to build a WoT device on a low code platform: a TD and a handful of functions.
 
 ### Natural Language Commands
 
-![image](https://github.com/user-attachments/assets/371fa9d1-1b07-4652-8e3e-236eff1cb050)
-
-We're taking the form-based invocation a step further by introducing natural language commands. This feature takes advantage of the structured output mode of modern large language models. The following listing shows the configuration of the button widget. Rather than displaying a JSON Schema form corresponding to the action inputs, the widget shows a single text input that also allows voice inputs.
+We are taking the form-based invocation a step further by introducing natural language commands. The UI shows a single text input that also allows voice input. The command is sent to an LLM together with a catalog of all operations the discovered devices offer: every supported action with its input schema and every property with its schema and whether it can be written. The LLM's [structured output](https://platform.openai.com/docs/guides/structured-outputs) mode forces the answer into a JSON Schema that describes exactly one operation:
 
 ```
-{
-    "widget": "button",
-    "schema": {
-        "type": "object",
-        "properties": {
-            "Command": {
-                "widget": "voice"
-            }
-        }
-    },
-    "print": see listing below,
-    "text": "Brew"
-}
-```
-
-The following code shows the call to the large language model (LLM). The [JSON mode](https://platform.openai.com/docs/guides/structured-outputs) is activated by using the `response_format` of type `json_schema`. This mode also makes it possible to specify a target schema that should be populated by the LLM. We query this schema from the WoT database using the expression `$all("wot", "action")[name="makeDrink"].vars`. The LLM output is fed into the `parseJson` function and stored in the variable `x`. After the LLM completes, we call the device action and pass the parsed JSON payload into the call.
-
-```
-(
-$x := $curl("POST", "https://api.openai.com/v1/chat/completions", {
-    "model": "gpt-4o-2024-08-06",
-    "messages": [
-      {
-        "role": "system",
-        "content": "You extract a coffee order into JSON data."
-      },
-      {
-        "role": "user",
-        "content": form.Command
-      }
-    ],
-    "response_format": {
-      "type": "json_schema",
-      "json_schema": {
-        "name": "coffe_request_schema",
-        "schema": {
-            "type": "object",
-            "properties": $all("wot", "action")[name="makeDrink"].vars,
-            "additionalProperties": false
-        }
-      }
+$catalog := $append(
+  $all('wot', 'action')[supported = true].{'operation': 'invoke', 'id': id, 'description': description, 'input': input, 'uri_variables': uri_variables},
+  $all('wot', 'property')[supported = true].{'operation': writable ? 'read or write' : 'read', 'id': id, 'description': description, 'schema': schema}
+);
+$answer := $curl('POST', 'https://api.openai.com/v1/chat/completions', {
+  'model': 'gpt-5.4-mini',
+  'messages': [
+    {'role': 'system', 'content': 'You control Web of Things devices. Map the user request to exactly one operation of this catalog. ... Catalog: ' & $string($catalog)},
+    {'role': 'user', 'content': $}
+  ],
+  'response_format': {'type': 'json_schema', 'json_schema': {'name': 'operation', 'strict': true, 'schema': {
+    'type': 'object', 'additionalProperties': false,
+    'required': ['operation', 'id', 'input', 'vars', 'explanation'],
+    'properties': {
+      'operation': {'type': 'string', 'enum': ['invoke', 'read', 'write', 'none']},
+      'id': {'type': 'string'}, 'input': {'type': 'string'}, 'vars': {'type': 'string'}, 'explanation': {'type': 'string'}
     }
-  }, {"Authorization": "openai"}).choices.message[0].content ~> $parseJson($);
-
-$setVariable("request", $x);
-$curl("POST", "http://plugfest.thingweb.io:8083/smart-coffee-machine/actions/makeDrink", $x);
-$refresh();
-)
+  }}}
+}, {'Authorization': 'openai'}).choices[0].message.content ~> $parseJson();
+$call('device', {'op': $answer.operation, 'id': $answer.id, 'input': $parseJson($answer.input), 'vars': $parseJson($answer.vars)})
 ```
 
-#### Planning
+Since the catalog is built from the database, the commands work for any device that was discovered, without device specific code. "Make me a large latte" invokes the coffee machine's `makeDrink` action with the right input, "switch on eco mode for sensor 5" writes a property of an energy meter, and the explanation is returned in the language of the command.
 
-Large language models not only have the ability to extract structured information from a command but can also act as agents on behalf of the user and use external tools in order to achieve a goal. Since this process is much more complex than the information extraction shown in the previous section, we employ the [LlamaIndex](https://www.llamaindex.ai/) Python library. LlamaIndex streamlines the process of writing tools and making them available to a generic AI agent. Tools can be any [OpenAPI service](https://docs.llamaindex.ai/en/stable/api_reference/tools/openapi/) or any [Python function](https://docs.llamaindex.ai/en/stable/module_guides/deploying/agents/tools/#functiontool).
+### Automation Workflows
 
-The textual tool and parameter metadata is critical in describing when to use a tool to the AI agent. Therefore, we do not rely on the WoT action descriptions alone. Instead, we require the administrator to explicitly define actions to be exposed to the AI in the platform's [function catalog](https://dashjoin.github.io/platform/latest/developer-reference/#functions).
-
-These functions are wrapped in a Python function tool that exposes the action to the AI. If called, it also handles the authentication from the Python stack back to the platform. Consider the following pseudocode:
+Beyond single operations, many useful tasks combine several devices. WoT Manager offers workflows that were suggested from what the discovered devices offer: their actions, their properties, and the values collected so far. Each workflow is a short JSONata function that uses the same device function as the UI, and it explains why it is useful. Consider the following example, which brews an americano on the advanced coffee machine, or on the simple one when the advanced machine runs low:
 
 ```
-query the platform's function catalog
-wrap functions in a LlamaIndex FunctionTool
-register the functions with the LLM
-call the LLM with the prompt obtained from the user
+$r := $dev('read', $adv & 'allAvailableResources');
+$r.coffeeBeans < 20 or $r.water < 20 ?
+  {'machine': 'simple', 'answer': $dev('invoke', $simple & 'brew', 'americano')} :
+  {'machine': 'advanced', 'answer': $dev('invoke', $adv & 'makeDrink', null, {'drinkId': 'americano', 'size': 'm', 'quantity': 1}).message}
 ```
 
-Consider the following example: In the evening, we would like to "turn off unused lights" in an office building. The LLM can plan and execute this task when given these tools:
+Other workflows combine live data with background knowledge: one compares the temperature of every energy meter with the range in its datasheet, and another switches on eco mode for the meters that are within 5 °C of their limit. Workflows can be run from the UI or on a schedule.
 
-```
-Locking system: get a list of persons in the building
-Directory service: get LDAP information about persons
-Asset DB: get devices by room
-Light action: turn lights off/on
-```
+### Outlook: AI Planning
 
-Here is a sample trace:
-
-```
-> Running step 336b4b45-06c4-499f-8bf8-fbf59d943708. Step input: turn off lights in offices where people have gone home
-Thought: The current language of the user is English. I need to use a tool to help me identify which offices have people who have gone home.
-Action: lockingSystem
-Action Input: {}
-Observation: ['joe@emaple.org', 'mike@example.org']
-> Running step 637db939-be6e-491a-9a7e-0b80a1498dcf. Step input: None
-Thought: I have the list of people currently in the office building. I need to get directory information to determine which offices these individuals belong to.
-Action: ldap
-Action Input: {}
-Observation: [{'email': 'joe@example.org', 'office': '12b'}, {'email': 'mike@example.org', 'office': '15'}, {'email': 'sarah@example.org', 'office': '4a'}]
-> Running step 8608270f-5f1c-4b84-a74c-5a4946ee739d. Step input: None
-Thought: I have the office information for each person. Joe is in office 12b, Mike is in office 15, and Sarah is in office 4a. Since Joe and Mike are still in the building, I need to turn off the lights in Sarah's office (4a) as she has gone home.
-Action: assets
-Action Input: {'office': '4a'}
-Observation: [{'id': '35313-2426', 'type': 'light-switch'}, {'id': 'af425-f352', 'type': 'energy sensor'}]
-> Running step f95c73ed-50a8-42e7-a5a5-aa2303b21cd2. Step input: None
-Thought: I have identified the light switch asset in Sarah's office (4a) with the ID '35313-2426'. I will now proceed to turn off the light in that office.
-Action: light
-Action Input: {'id': '35313-2426', 'state': False}
-Observation: None
-> Running step c8d309f5-0a2b-4598-b153-a5dc6d81bfbc. Step input: None
-Thought: I have successfully turned off the lights in Sarah's office (4a) as she has gone home. I can now provide the final response.
-Answer: The lights in office 4a have been turned off as the occupant has gone home.
-```
+Taking natural language commands a step further, LLMs can act as agents that plan and execute a sequence of operations to reach a goal, for instance "turn off the lights in offices where people have gone home". Such an agent needs tools with good descriptions. We see the device operations and, in particular, the workflows above as such tools: each one has a clear purpose, a description of when it is useful, and a JSON Schema for its input. Exposing them to an agent is future work.
 
 ## Conclusion
 
-In this paper we presented WoT Manager. A [demo version](https://wot.run.dashjoin.com/) is online for you to experiment. You can login with an existing Google user or by registering with any email address.
+In this paper we presented WoT Manager. A [demo version](https://wot.run.dashjoin.com/) is online for you to experiment with. It discovers the public [Eclipse Thingweb test things](https://github.com/eclipse-thingweb/test-things) and the simulated energy meters described above. You can log in with an existing Google user or by registering with any email address.
 
-The key takeaway is twofold. First, leveraging a Low Code approach and standards like WoT and JSON Schema, the cost of developing a powerful and feature rich application is very low. WoT standardizes and simplifies the way to interact with devices. The Low Code platform allows us to use its powerful out of the box features such as role based access control or input forms driven by JSON Schema.
+The key takeaway is twofold. First, leveraging a Low Code approach and standards like WoT and JSON Schema, the cost of developing a powerful and feature rich application is very low. WoT standardizes and simplifies the way to interact with devices. The Low Code platform allows us to use its powerful out of the box features such as role based access control, scheduling, or input forms driven by JSON Schema.
 
 The second takeaway is that a solid basis of WoT actions and their metadata make it possible to interact with the devices in a generic way via large language models. LLMs can replace traditional client code with an intelligent layer that can interface with users in a more natural way.
