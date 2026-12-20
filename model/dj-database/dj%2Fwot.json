@@ -299,7 +299,8 @@
             "dj-label": "Energy sensor ${id}",
             "readRoles": [
                 "device",
-                "authenticated"
+                "authenticated",
+                "scheduler"
             ],
             "writeRoles": [
                 "device",
