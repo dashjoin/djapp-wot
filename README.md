@@ -18,9 +18,11 @@ The [paper](paper.md) describes the motivation and the original architecture.
 * Visit the [online demo](https://wot.run.dashjoin.com/#/login)
 * Login with a Google user or create a user with any email
 
-The demo discovers the public [Eclipse Thingweb test things](https://github.com/eclipse-thingweb/test-things):
-two coffee machines, a counter, three calculators and a data schema test thing (HTTP). Their CoAP and MQTT things
-are listed as discovery URLs but not supported: the platform reaches devices over HTTP only.
+The demo discovers the public [Eclipse Thingweb test things](https://github.com/eclipse-thingweb/test-things) from
+the [Thing Descriptions of the W3C WoT plugfest in Dublin 2026](https://github.com/w3c/wot-testing/tree/main/events/2026.10.Dublin/TDs/Thingweb):
+two coffee machines, a counter, a calculator and a data schema test thing (HTTP), plus two more HTTP calculators
+whose TDs come from the devices themselves. The CoAP, MQTT and Modbus things of that set are discovered too, but not
+supported: the platform reaches devices over HTTP only.
 
 ## Simulated energy sensors
 

@@ -10,7 +10,7 @@
     "arguments": {
         "property": {
             "type": "string",
-            "sample": "https://plugfest.thingweb.io/counter#count"
+            "sample": "https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-counter.td.json#count"
         }
     }
 }

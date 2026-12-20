@@ -5,8 +5,8 @@
 (
   $dev := function($op, $id) { $call('device', {'op': $op, 'id': $id}) };
   $level := function($r, $max) { $merge($keys($r).{$: $round($lookup($r, $) * 100 / $max) & ' %'}) };
-  $a := $dev('read', 'https://plugfest.thingweb.io/http-advanced-coffee-machine#allAvailableResources');
-  $s := $dev('read', 'https://plugfest.thingweb.io/smart-home-simple-coffee-machine#resources');
+  $a := $dev('read', 'https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-advanced-coffee-machine.td.json#allAvailableResources');
+  $s := $dev('read', 'https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-simple-coffee-machine.td.json#resources');
   {
     'advanced machine': $level($a, 100),
     'simple machine': $level($s, 1000),

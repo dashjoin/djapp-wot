@@ -79,20 +79,37 @@ create table if not exists reading (
 create index if not exists reading_property_time on reading(property, time);
 
 
--- demo environment: the public Eclipse Thingweb test things (HTTP, CoAP and MQTT)
+-- demo environment: the public Eclipse Thingweb test things (HTTP, CoAP, MQTT and Modbus), from the Thing Descriptions
+-- of the W3C WoT plugfest Dublin 2026 (w3c/wot-testing). The TD files also describe the CoAP, MQTT and Modbus things,
+-- which cannot be discovered from the devices themselves over HTTP. The two Express calculators are not in that set:
+-- their TDs come from the devices, so that the workflow wf-sync-calculators has three HTTP calculators.
 insert into source(url, title) values
-  ('https://plugfest.thingweb.io/http-advanced-coffee-machine', 'Advanced coffee machine'),
-  ('https://plugfest.thingweb.io/smart-home-simple-coffee-machine', 'Simple coffee machine'),
-  ('https://plugfest.thingweb.io/counter', 'Counter'),
+  ('https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-advanced-coffee-machine.td.json', 'Advanced coffee machine'),
+  ('https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-simple-coffee-machine.td.json', 'Simple coffee machine'),
+  ('https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-counter.td.json', 'Counter'),
+  ('https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-flask-calculator.td.json', 'Calculator (Flask)'),
+  ('https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-data-schema.td.json', 'Data schema test thing'),
+  ('https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/coap-clock.td.json', 'Smart clock (CoAP)'),
+  ('https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/coap-calculator.td.json', 'Calculator (CoAP)'),
+  ('https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/coap-calculator-content-negotiation.td.json', 'Calculator (CoAP, content negotiation)'),
+  ('https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/mqtt-calculator.td.json', 'Calculator (MQTT)'),
+  ('https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/mqtt-presence-sensor.td.json', 'Presence sensor (MQTT)'),
+  ('https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/modbus-elevator.td.json', 'Elevator (Modbus)'),
   ('https://plugfest.thingweb.io/http-express-calculator-simple', 'Calculator (Express)'),
-  ('https://plugfest.thingweb.io/http-express-calculator-content-negotiation', 'Calculator (Express, content negotiation)'),
-  ('https://plugfest.thingweb.io/http-flask-calculator', 'Calculator (Flask)'),
-  ('https://plugfest.thingweb.io/http-data-schema-thing', 'Data schema test thing'),
-  ('coap://plugfest.thingweb.io:5685/smart-home-smart-clock', 'Smart clock (CoAP)'),
-  ('coap://plugfest.thingweb.io:5683/coap-calculator-simple', 'Calculator (CoAP)'),
-  ('mqtt://plugfest.thingweb.io/mqtt-calculator', 'Calculator (MQTT)'),
-  ('mqtt://plugfest.thingweb.io/smart-home-presence-sensor', 'Presence sensor (MQTT)')
+  ('https://plugfest.thingweb.io/http-express-calculator-content-negotiation', 'Calculator (Express, content negotiation)')
 on conflict (url) do nothing;
+-- the sources used before, now replaced by the Dublin TDs
+delete from source where url in (
+  'https://plugfest.thingweb.io/http-advanced-coffee-machine',
+  'https://plugfest.thingweb.io/smart-home-simple-coffee-machine',
+  'https://plugfest.thingweb.io/counter',
+  'https://plugfest.thingweb.io/http-flask-calculator',
+  'https://plugfest.thingweb.io/http-data-schema-thing',
+  'coap://plugfest.thingweb.io:5685/smart-home-smart-clock',
+  'coap://plugfest.thingweb.io:5683/coap-calculator-simple',
+  'mqtt://plugfest.thingweb.io/mqtt-calculator',
+  'mqtt://plugfest.thingweb.io/smart-home-presence-sensor'
+);
 
 -- added later: logins per discovery URL, HTTP method of property reads, semantic type of properties
 alter table source add column if not exists credentials text;

@@ -4,10 +4,10 @@
 */
 (
   $dev := function($op, $id, $input, $vars) { $call('device', {'op': $op, 'id': $id, 'input': $input, 'vars': $vars}) };
-  $adv := 'https://plugfest.thingweb.io/http-advanced-coffee-machine#';
-  $simple := 'https://plugfest.thingweb.io/smart-home-simple-coffee-machine#';
-  $counter := 'https://plugfest.thingweb.io/counter#';
-  $calcs := ['https://plugfest.thingweb.io/http-express-calculator-simple', 'https://plugfest.thingweb.io/http-express-calculator-content-negotiation', 'https://plugfest.thingweb.io/http-flask-calculator'];
+  $adv := 'https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-advanced-coffee-machine.td.json#';
+  $simple := 'https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-simple-coffee-machine.td.json#';
+  $counter := 'https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-counter.td.json#';
+  $calcs := ['https://plugfest.thingweb.io/http-express-calculator-simple', 'https://plugfest.thingweb.io/http-express-calculator-content-negotiation', 'https://raw.githubusercontent.com/w3c/wot-testing/main/events/2026.10.Dublin/TDs/Thingweb/http-flask-calculator.td.json'];
   $results := $calcs.{'calc': $, 'result': $dev('read', $ & '#result')};
   $target := $max($results.result);
   $results[result < $target].$dev('invoke', calc & '#add', $target - result);
