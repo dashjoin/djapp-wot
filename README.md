@@ -1,6 +1,6 @@
 # Web of Things Management Application
 
-A [Dashjoin](https://dashjoin.com) app that can be placed into any [Web of Things](https://www.w3.org/WoT/) environment:
+A [Dashjoin](https://github.com/dashjoin/platform) app that can be placed into any [Web of Things](https://www.w3.org/WoT/) environment:
 
 1. **Discover**: enter discovery URLs (a Thing Description, a list of TDs or TD URLs, or a host /
    Thing Description Directory, where `/.well-known/wot` and `/things` are tried)
@@ -64,3 +64,7 @@ Set `platform-url` to the platform's address as seen from the platform itself (e
 the file `model/dj-config/platform-url.json` is not committed since it differs per installation).
 Create the platform user `device` with the role `device` and save its password in the function `simulator`.
 Then open the Discovery page, click "Discover all", and run `sim-backfill` once.
+
+## About Dashjoin
+
+[Dashjoin](https://dashjoin.com): build the software you need with AI, on an open ontology of your data. Verifiable agentic engineering, open source. See the [platform](https://github.com/dashjoin/platform) and the [documentation](https://dashjoin.github.io/platform).
