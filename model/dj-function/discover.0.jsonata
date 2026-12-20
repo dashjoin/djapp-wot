@@ -86,7 +86,7 @@
         'url': $k, 'source': $source, 'title': $td.title ? $td.title : $k, 'description': $or($td.description),
         'device_type': $deviceType($td),
         'base': $base,
-        'protocol': $protocol(([$props.read_href, $actions.href, $k])[0]),
+        'protocol': $protocol(([$props.read_href, $actions.href, $td.base, $k])[$type($) = 'string'][0]),
         'supported': true in [$props.supported, $actions.supported],
         'td': $td, 'credentials': $or($cred), 'last_seen': $now()
       },
