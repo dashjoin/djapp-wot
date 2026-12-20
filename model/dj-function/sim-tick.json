@@ -6,5 +6,6 @@
     "roles": [
         "scheduler"
     ],
-    "every": "15m"
+    "every": "15m",
+    "runas": "admin"
 }
